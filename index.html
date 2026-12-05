@@ -820,7 +820,7 @@ function createCreature(speciesId, level, legacyMult = 1.0, customMoves = null, 
 }
 
 // ============================================================================
-// 3. OVERWORLD TILEMAP & SHIFTING GYM ROTATION
+// 3. OVERWORLD TILEMAP & RANDOMISED SHIFTING GYM ROTATION
 // ============================================================================
 const TILE_SIZE = 24;
 const MAP_W = 20;
@@ -995,6 +995,7 @@ const SIGNS = {
 const state = {
     mode: 'starter', // 'starter' | 'overworld' | 'dialogue' | 'battle' | 'overlay'
     loop: 1,
+    currentGymType: GYM_ROTATION[Math.floor(Math.random() * GYM_ROTATION.length)],
     shards: 0,
     upgrades: {
         hpPct: 0,
@@ -1025,8 +1026,17 @@ const state = {
     tick: 0
 };
 
+function rollNewGymType(excludeType = null) {
+    const pool = excludeType && GYM_ROTATION.length > 1
+        ? GYM_ROTATION.filter(t => t !== excludeType)
+        : GYM_ROTATION;
+    state.currentGymType = pool[Math.floor(Math.random() * pool.length)];
+    return state.currentGymType;
+}
+
 function getGymType() {
-    return GYM_ROTATION[(state.loop - 1) % GYM_ROTATION.length];
+    if (!state.currentGymType) rollNewGymType();
+    return state.currentGymType;
 }
 
 function getMaxPartySize() {
@@ -1223,7 +1233,7 @@ window.openPartyOverlay = function(confirmReleaseIdx = null) {
         </div>
 
         <div class="text-[10px] text-slate-400 text-center">
-            Next Shifting Gym: <span class="text-white font-bold">${TYPES[getGymType()].icon} ${getGymType()}</span>
+            Active Shifting Gym: <span class="text-white font-bold">${TYPES[getGymType()].icon} ${getGymType()}</span>
             ${state.echoBoss ? ` • Time-Rift Echo: <span class="text-purple-300 font-bold">Lv.${state.echoBoss.level} ${state.echoBoss.name}</span>` : ''}
         </div>
     `;
@@ -1268,23 +1278,24 @@ function openRebirthOverlay() {
     modal.innerHTML = `
         <div class="text-center">
             <div class="font-pixel text-[10px] text-purple-400 mb-1">GYM DEFEATED • TIME RIFT OPENED!</div>
-            <h2 class="font-pixel text-xs sm:text-sm text-amber-300">CHOOSE 1 CREATURE TO EVOLVE & ANCHOR</h2>
+            <h2 class="font-pixel text-xs sm:text-sm text-amber-300">CHOOSE 1 CREATURE TO EVOLVE & SPIN LEGACY RNG</h2>
             <p class="text-[10px] sm:text-[11px] text-slate-300 mt-1">
-                Your chosen partner resets to <span class="text-white font-bold">Lv.5</span> with <span class="text-emerald-400 font-bold">+5% compounding stats</span> & grows into its next evolutionary stage!
+                Your chosen partner resets to <span class="text-white font-bold">Lv.5</span>, evolves to its next stage, and <span class="text-amber-300 font-bold">rolls a 1%–5% slot bonus</span> onto its legacy multiplier!
                 <br><span class="text-purple-300">Warning:</span> Its current form becomes the <span class="font-bold">Time-Rift Echo Boss</span> in Loop #${state.loop + 1}!
             </p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 my-2">
             ${state.party.map((mon, idx) => {
-                const nextBonus = Math.round(((mon.legacyMult * 1.05) - 1) * 100);
+                const minBonus = Math.round(((mon.legacyMult * 1.01) - 1) * 100);
+                const maxBonus = Math.round(((mon.legacyMult * 1.05) - 1) * 100);
                 const curStage = mon.loopStage || 1;
                 const nextStage = Math.min(10, curStage + 1);
                 const nextName = getEvolutionName(mon.speciesId, nextStage);
                 const nextTitle = STAGE_TITLES[nextStage - 1];
                 const t = TYPES[mon.type];
                 return `
-                    <button onclick="triggerTimeReset(${idx})" class="bg-slate-900 hover:bg-purple-950/70 border-2 border-slate-700 hover:border-amber-400 rounded-xl p-2.5 flex flex-col items-center text-center transition">
+                    <button onclick="spinRebirthSlot(${idx})" class="bg-slate-900 hover:bg-purple-950/70 border-2 border-slate-700 hover:border-amber-400 rounded-xl p-2.5 flex flex-col items-center text-center transition">
                         <div class="flex items-center gap-1.5 mb-1">
                             <img src="${getCreatureCanvas(mon.speciesId, false, curStage).toDataURL()}" class="w-12 h-12 bg-slate-950 rounded p-1 border border-slate-800 opacity-80 object-contain" style="image-rendering: pixelated;">
                             <span class="text-amber-400 font-bold text-xs">➔</span>
@@ -1293,8 +1304,8 @@ function openRebirthOverlay() {
                         <div class="font-pixel text-[9px] text-white">${nextName.toUpperCase()}</div>
                         <div class="text-[9px] font-bold text-indigo-300 mt-0.5">Stage ${curStage} → ${nextStage}/10 (${nextTitle})</div>
                         <div class="text-[9px] text-slate-400">Peak Lv.${mon.level} • ${t.icon} ${mon.type}</div>
-                        <div class="mt-1 px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/50 text-[9px] font-bold text-emerald-300">
-                            Next Loop: +${nextBonus}% Stats
+                        <div class="mt-1 px-2 py-0.5 rounded bg-amber-950 border border-amber-500/50 text-[9px] font-bold text-amber-300">
+                            🎰 Roll +1% to +5% (Total +${minBonus}% to +${maxBonus}%)
                         </div>
                     </button>
                 `;
@@ -1303,15 +1314,76 @@ function openRebirthOverlay() {
     `;
 }
 
-window.triggerTimeReset = function(chosenIdx) {
+window.spinRebirthSlot = function(chosenIdx) {
     const chosen = state.party[chosenIdx];
-    const nextMult = Number((chosen.legacyMult * 1.05).toFixed(4));
+    if (!chosen) return;
+
+    const modal = document.getElementById('overlay-modal');
+    modal.classList.remove('hidden');
+
+    const rolledPct = Math.floor(Math.random() * 5) + 1; // Random integer 1..5
+    const curStage = chosen.loopStage || 1;
+    const nextStage = Math.min(10, curStage + 1);
+    const nextName = getEvolutionName(chosen.speciesId, nextStage);
+    const reelValues = [1, 2, 3, 4, 5];
+
+    modal.innerHTML = `
+        <div class="flex flex-col items-center justify-center h-full text-center py-4">
+            <div class="font-pixel text-[10px] text-amber-400 mb-1">🎰 CHRONO LEGACY SLOT MACHINE</div>
+            <h2 class="font-pixel text-xs sm:text-sm text-white mb-3">ROLLING BONUS FOR ${nextName.toUpperCase()}...</h2>
+
+            <div class="bg-slate-900 border-4 border-amber-400 rounded-2xl px-8 py-5 shadow-[0_0_25px_rgba(251,191,36,0.25)] flex flex-col items-center">
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Legacy Stat Roll</div>
+                <div id="slot-reel-display" class="font-pixel text-3xl sm:text-4xl text-amber-300 bg-slate-950 border-2 border-slate-700 rounded-xl px-6 py-3 min-w-[140px]">
+                    +1%
+                </div>
+                <div class="text-[10px] text-purple-300 mt-3">
+                    Range: <span class="font-bold text-white">+1%</span> to <span class="font-bold text-emerald-300">+5%</span> per run
+                </div>
+            </div>
+        </div>
+    `;
+
+    let ticks = 0;
+    const totalTicks = 18;
+    const reelEl = document.getElementById('slot-reel-display');
+
+    const spinTimer = setInterval(() => {
+        ticks += 1;
+        Sound.blip();
+        const shownPct = ticks >= totalTicks
+            ? rolledPct
+            : reelValues[ticks % reelValues.length];
+        if (reelEl) {
+            reelEl.textContent = `+${shownPct}%`;
+            reelEl.className = ticks >= totalTicks
+                ? 'font-pixel text-3xl sm:text-4xl text-emerald-300 bg-emerald-950/60 border-2 border-emerald-400 rounded-xl px-6 py-3 min-w-[140px] scale-105 transition'
+                : 'font-pixel text-3xl sm:text-4xl text-amber-300 bg-slate-950 border-2 border-slate-700 rounded-xl px-6 py-3 min-w-[140px]';
+        }
+
+        if (ticks >= totalTicks) {
+            clearInterval(spinTimer);
+            setTimeout(() => {
+                triggerTimeReset(chosenIdx, rolledPct);
+            }, 650);
+        }
+    }, 75);
+};
+
+window.triggerTimeReset = function(chosenIdx, rolledPct = null) {
+    const chosen = state.party[chosenIdx];
+    const bonusPct = (typeof rolledPct === 'number' && rolledPct >= 1 && rolledPct <= 5)
+        ? rolledPct
+        : (Math.floor(Math.random() * 5) + 1);
+    const nextMult = Number((chosen.legacyMult * (1 + bonusPct / 100)).toFixed(4));
     const curStage = chosen.loopStage || 1;
     const nextStage = Math.min(10, curStage + 1);
 
     state.echoBoss = createCreature(chosen.speciesId, chosen.level, chosen.legacyMult, chosen.moves, true, curStage);
 
+    const prevGymType = state.currentGymType;
     state.loop += 1;
+    rollNewGymType(prevGymType);
     state.orbs = getBaseOrbs();
     state.gym1Defeated = false;
     state.gym2Defeated = false;
@@ -1327,6 +1399,7 @@ window.triggerTimeReset = function(chosenIdx) {
     Sound.rebirth();
     closeOverlay();
     updateHUD();
+    const newGymType = getGymType();
     const unlockMsg = state.loop === 2
         ? `NEW AREA UNLOCKED: The north wall of Gym 1 opened into Shifting Route 2 (Lv.10-15) & the Apex Chrono Gym (Lv.18-22)!`
         : state.loop === 3
@@ -1335,8 +1408,9 @@ window.triggerTimeReset = function(chosenIdx) {
         ? `NEW AREA UNLOCKED: The Void Gate behind the Omega Sanctum opened into Shifting Route 4 (Lv.30-35) & the Chrono Nexus Citadel (Lv.38-42)!`
         : `All 4 Timeline Zones are open! Push through Routes 1–4 (up to Lv.35) to conquer the Chrono Nexus Citadel (Lv.38-42)!`;
     showDialogue([
-        `⏳ TIME REWOUND TO LOOP #${state.loop}!`,
-        `${chosen.name} grew into ${evolvedPartner.name} (Stage ${nextStage}/10 ${STAGE_TITLES[nextStage - 1]}) with +${Math.round((nextMult - 1) * 100)}% Legacy stats!`,
+        `⏳ TIME REWOUND TO LOOP #${state.loop}! Slot Roll: +${bonusPct}% Legacy Bonus!`,
+        `🌀 TIMELINE SHIFT: The Shifting Gyms randomized to ${TYPES[newGymType].icon} ${newGymType.toUpperCase()} type!`,
+        `${chosen.name} grew into ${evolvedPartner.name} (Stage ${nextStage}/10 ${STAGE_TITLES[nextStage - 1]}) with +${Math.round((nextMult - 1) * 100)}% Total Legacy stats!`,
         unlockMsg
     ]);
 };
@@ -1752,10 +1826,11 @@ function triggerGymBattle(gymTier = 1) {
     const gymStage = Math.min(5, (gymTier === 1 ? 2 : gymTier === 2 ? 3 : gymTier === 3 ? 4 : 5) + Math.floor((state.loop - 1) / 3));
     const statMult = 1 + (state.loop - 1) * 0.04;
 
+    // All 5 regular Gym Pokémon share the exact same rolled elemental type!
+    const gymPool = typeSpecies.length > 0 ? typeSpecies : wildSpeciesList;
     const enemyTeam = [];
     for (let i = 0; i < 5; i++) {
-        const pool = (i === 3) ? wildSpeciesList : (typeSpecies.length > 0 ? typeSpecies : wildSpeciesList);
-        const sp = pool[i % pool.length];
+        const sp = gymPool[i % gymPool.length];
         const lvl = baseLvl + Math.min(3, Math.floor(i * 0.8));
         const stg = Math.min(5, gymStage + (i >= 3 ? 1 : 0));
         enemyTeam.push(createCreature(sp.id, lvl, statMult, null, false, stg));
@@ -1772,8 +1847,7 @@ function triggerGymBattle(gymTier = 1) {
         );
         enemyTeam.push(echoClone);
     } else {
-        const acePool = typeSpecies.length > 0 ? typeSpecies : wildSpeciesList;
-        const aceSp = acePool[(acePool.length - 1) % acePool.length];
+        const aceSp = gymPool[(gymPool.length - 1) % gymPool.length];
         enemyTeam.push(createCreature(aceSp.id, aceLvl, statMult, null, false, Math.min(5, gymStage + 1)));
     }
 
@@ -2507,27 +2581,29 @@ function drawBattle() {
     const eMon = b.enemyTeam[b.enemyIdx];
     if (!pMon || !eMon) return;
 
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, 210);
-    if (b.isGym) {
-        skyGrad.addColorStop(0, '#1e1b4b');
-        skyGrad.addColorStop(1, '#312e81');
-    } else {
-        skyGrad.addColorStop(0, '#0284c7');
-        skyGrad.addColorStop(1, '#bae6fd');
-    }
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, 214);
+    skyGrad.addColorStop(0, b.isGym ? '#311042' : '#1e3a8a');
+    skyGrad.addColorStop(1, b.isGym ? '#4c1d95' : '#38bdf8');
     ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, 480, 212);
+    ctx.fillRect(0, 0, 480, 214);
 
-    ctx.fillStyle = b.isGym ? '#334155' : '#4ade80';
-    ctx.fillRect(0, 148, 480, 66);
-
-    ctx.fillStyle = b.isGym ? '#1e293b' : '#16a34a';
+    // Platforms
+    ctx.fillStyle = b.isGym ? '#6d28d9' : '#16a34a';
     ctx.beginPath();
-    ctx.ellipse(355, 114, 72, 20, 0, 0, Math.PI * 2);
+    ctx.ellipse(355, 118, 72, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = b.isGym ? '#4c1d95' : '#15803d';
+    ctx.beginPath();
+    ctx.ellipse(355, 118, 56, 12, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.fillStyle = b.isGym ? '#6d28d9' : '#22c55e';
     ctx.beginPath();
-    ctx.ellipse(122, 200, 86, 24, 0, 0, Math.PI * 2);
+    ctx.ellipse(122, 200, 86, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = b.isGym ? '#4c1d95' : '#16a34a';
+    ctx.beginPath();
+    ctx.ellipse(122, 200, 68, 15, 0, 0, Math.PI * 2);
     ctx.fill();
 
     const eBob = Math.round(Math.sin(state.tick * 0.08) * 1.5);
@@ -2543,26 +2619,17 @@ function drawBattle() {
     ctx.drawImage(eSprite, Math.round(355 - eSize / 2) + eShake, Math.round(134 - eSize) + eBob, eSize, eSize);
     ctx.restore();
 
-    // Draw Player Sprite (directly uses assets/stage_01.png..stage_10.png when loaded, with crisp pixel rendering)
+    // Draw Player Sprite (uses cached canvas with black-background keying + crisp pixel rendering)
     const pShake = b.animShakePlayer > 0 ? (b.animShakePlayer % 2 === 0 ? -5 : 5) : 0;
     const pStage = Math.max(1, Math.min(10, pMon.loopStage || 1));
     const pSize = 152 + (pStage - 1) * 7.5;
-    const extBearImg = pMon.speciesId === 'verdant' ? bearExternalImages[pStage] : null;
     const pDrawX = Math.round(115 - pSize / 2) + pShake;
     const pDrawY = Math.round(218 - pSize) + pBob;
-
-    if (extBearImg && extBearImg._loadedOk) {
-        ctx.save();
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(extBearImg, pDrawX, pDrawY, pSize, pSize);
-        ctx.restore();
-    } else {
-        const pSprite = getCreatureCanvas(pMon.speciesId, false, pStage);
-        ctx.save();
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(pSprite, pDrawX, pDrawY, pSize, pSize);
-        ctx.restore();
-    }
+    const pSprite = getCreatureCanvas(pMon.speciesId, false, pStage);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(pSprite, pDrawX, pDrawY, pSize, pSize);
+    ctx.restore();
 
     // Enemy Status Box
     ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
