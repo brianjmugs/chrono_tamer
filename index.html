@@ -124,6 +124,9 @@
             <div id="hud-gym-badge" class="bg-orange-950/90 border border-orange-500/50 px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-bold text-orange-300">
                 🔥 GYM: FIRE
             </div>
+            <button id="hud-tower-btn" onclick="openTowerOverlay()" class="bg-amber-950/90 hover:bg-amber-900 border border-amber-500/50 px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-bold text-amber-200 transition" title="The Infinity Tower">
+                🗼 TOWER
+            </button>
             <button onclick="openShardShopOverlay()" class="bg-purple-950/90 hover:bg-purple-900 border border-purple-500/50 px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-bold text-purple-200 transition" title="Chrono Shard Upgrades">
                 💎 <span id="hud-shards">0</span>
             </button>
@@ -154,7 +157,7 @@
         <main class="relative flex-1 min-w-0 min-h-0 flex items-center justify-center bg-slate-950 overflow-hidden">
             <canvas id="gameCanvas" width="480" height="320"></canvas>
 
-            <!-- HTML Overlay for Starter Choice / Rebirth Altar / Party Inspection -->
+            <!-- HTML Overlay for Starter Choice / Rebirth Altar / Party Inspection / Infinity Tower -->
             <div id="overlay-modal" class="hidden absolute inset-0 bg-slate-950/95 backdrop-blur-sm p-3 sm:p-5 flex flex-col justify-between overflow-y-auto z-20">
                 <!-- Injected dynamically -->
             </div>
@@ -340,7 +343,6 @@ for (let s = 1; s <= 10; s++) {
         Object.keys(spriteCache).forEach(k => {
             if (k.startsWith('verdant_')) delete spriteCache[k];
         });
-        // Refresh starter/party/rebirth modal if currently open so the uploaded PNG appears immediately
         if (typeof state !== 'undefined' && state.mode === 'starter') {
             showStarterOverlay();
         }
@@ -426,7 +428,6 @@ function getCreatureCanvas(speciesId, isEcho = false, loopStage = 1) {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Load external assets/stage_01.png .. assets/stage_10.png if available (crisp pixel rendering)
     if (speciesId === 'verdant' && bearExternalImages[stage] && bearExternalImages[stage]._loadedOk) {
         const extImg = bearExternalImages[stage];
         ctx.save();
@@ -826,7 +827,7 @@ const MAP_H = 174;
 const GYM_ROTATION = ['Fire', 'Water', 'Grass', 'Electric', 'Ice', 'Earth', 'Shadow', 'Normal'];
 
 // 0: Zone Ground, 1: Boundary/Tree/Crystal, 2: Path, 3: Tall Grass, 4: Healing Pad,
-// 5: Gym Wall, 6: Gym Floor, 7: Pond, 8: Sign, 11: Shard Altar,
+// 5: Gym Wall, 6: Gym Floor, 7: Pond, 8: Sign, 11: Shard Altar, 19: Infinity Tower Portal,
 // 9: Loop 2 Gate, 10: Loop 3 Gate, 12: Loop 4 Gate, 13: Loop 5 Gate, 14: Loop 6 Gate,
 // 15: Loop 7 Gate, 16: Loop 8 Gate, 17: Loop 9 Gate, 18: Loop 10 Gate
 const WORLD_MAP = [
@@ -1008,7 +1009,7 @@ const WORLD_MAP = [
     [1,0,7,7,7,0,0,2,2,2,2,2,2,0,0,4,4,0,0,1], // 164
     [1,0,7,7,7,0,0,2,2,2,2,2,2,0,0,0,0,0,0,1], // 165
     [1,0,0,0,0,0,0,2,2,2,2,2,2,0,0,8,0,0,0,1], // 166 Sanctuary Sign (15,166)
-    [1,0,0,0,0,0,0,2,2,2,2,2,2,0,11,0,0,0,0,1], // 167 Player Spawn (9,167) & Shard Altar (14,167)
+    [1,0,0,0,0,0,0,2,2,2,2,2,19,0,11,0,0,0,0,1], // 167 Player Spawn (9,167), Infinity Tower Portal (12,167) & Shard Altar (14,167)
     [1,0,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,1], // 168
     [1,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,1], // 169
     [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1], // 170
@@ -1031,7 +1032,7 @@ const NPCS = [
             const gType = getGymType();
             return [
                 `RANGER LYRA: All 10 Shifting Gyms in this timeline have shifted to ${gType.toUpperCase()} type!`,
-                `RANGER LYRA: Train Grovebear in the wild routes and spend Chrono Shards at the purple altar!`
+                `RANGER LYRA: Train Grovebear in the wild routes, spend Chrono Shards at the purple altar, or challenge The Infinity Tower!`
             ];
         }
     },
@@ -1118,7 +1119,7 @@ const NPCS = [
 ];
 
 const SIGNS = {
-    '15,166': () => [`CHRONO SANCTUARY: Step on the green Healing Pad to restore HP, or inspect the purple Chrono Altar (south-west) to spend Chrono Shards!`],
+    '15,166': () => [`CHRONO SANCTUARY: Step on the green Healing Pad to restore HP, inspect the purple Shard Altar, or enter the golden Infinity Tower Portal!`],
     '8,161':  () => [`NORTH: ROUTE 1 — Verdant Meadow (Lv.1-5 Wilds) leading to Gym 1!`],
     '8,151':  () => [`GYM 1: FIRST SHIFTING GYM — Leader Kai awaits inside with a Lv.8-12 squad!`],
     '8,135':  () => [`NORTH: ROUTE 2 — Scorched Magma Rift (Lv.10-15 Wilds) leading to Gym 2: Apex Gym (Lv.18-22)!`],
@@ -1156,6 +1157,13 @@ const state = {
     gym8Defeated: false,
     gym9Defeated: false,
     gym10Defeated: false,
+    tower: {
+        active: false,
+        floor: 1,
+        bestFloor: 0,
+        shardsEarned: 0,
+        relics: {}
+    },
     player: {
         x: 9, y: 167,
         renderX: 9, renderY: 167,
@@ -1198,6 +1206,17 @@ function isGymDefeated(tier) {
 function updateHUD() {
     document.getElementById('hud-loop').textContent = state.loop;
     document.getElementById('hud-shards').textContent = state.shards;
+
+    const towerBtn = document.getElementById('hud-tower-btn');
+    if (towerBtn) {
+        if (state.tower.active) {
+            towerBtn.textContent = `🗼 FL.${state.tower.floor}`;
+        } else if (state.tower.bestFloor > 0) {
+            towerBtn.textContent = `🗼 TOWER (FL.${state.tower.bestFloor})`;
+        } else {
+            towerBtn.textContent = `🗼 TOWER`;
+        }
+    }
 
     const gType = getGymType();
     const gInfo = TYPES[gType];
@@ -1247,7 +1266,6 @@ function showStarterOverlay() {
 
         <div class="max-w-md mx-auto w-full bg-slate-900/95 border-2 border-emerald-500/60 rounded-2xl p-3 my-2 flex flex-col items-center">
             <div class="flex items-center justify-center gap-4 sm:gap-6 w-full my-1">
-                <!-- Current Stage -->
                 <div class="flex flex-col items-center bg-slate-950/90 border-2 border-emerald-400/80 rounded-xl p-2.5 w-36 sm:w-40 shadow-lg">
                     <span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/50 text-[8px] font-bold text-emerald-300 mb-1">CURRENT • STAGE 1</span>
                     <img src="${curSprite}" class="w-24 h-24 sm:w-28 sm:h-28 object-contain" style="image-rendering: pixelated;">
@@ -1255,13 +1273,11 @@ function showStarterOverlay() {
                     <div class="text-[9px] text-slate-400 mt-0.5 text-center">${sp.stageForms[0]}</div>
                 </div>
 
-                <!-- Arrow -->
                 <div class="flex flex-col items-center">
                     <span class="text-amber-400 font-bold text-xl sm:text-2xl">➔</span>
                     <span class="text-[8px] text-slate-400 font-bold mt-0.5">NEXT LOOP</span>
                 </div>
 
-                <!-- Next Stage -->
                 <div class="flex flex-col items-center bg-slate-950/80 border border-slate-700 rounded-xl p-2.5 w-36 sm:w-40">
                     <span class="px-2 py-0.5 rounded bg-indigo-950 border border-indigo-500/40 text-[8px] font-bold text-indigo-300 mb-1">NEXT • STAGE 2</span>
                     <img src="${nextSprite}" class="w-24 h-24 sm:w-28 sm:h-28 object-contain opacity-95" style="image-rendering: pixelated;">
@@ -1281,7 +1297,7 @@ function showStarterOverlay() {
         </div>
 
         <div class="text-center text-[10px] text-slate-400">
-            Battle wild beasts to train Grovebear and conquer all <span class="text-indigo-300 font-bold">10 warrior evolution stages</span>!
+            Battle wild beasts to train Grovebear, conquer all <span class="text-indigo-300 font-bold">10 warrior stages</span>, and climb <span class="text-amber-300 font-bold">The Infinity Tower</span>!
         </div>
     `;
 }
@@ -1465,7 +1481,7 @@ window.spinRebirthSlot = function(chosenIdx) {
     const modal = document.getElementById('overlay-modal');
     modal.classList.remove('hidden');
 
-    const rolledPct = Math.floor(Math.random() * 5) + 1; // Random integer 1..5
+    const rolledPct = Math.floor(Math.random() * 5) + 1;
     const curStage = chosen.loopStage || 1;
     const nextStage = Math.min(10, curStage + 1);
     const nextName = getEvolutionName(chosen.speciesId, nextStage);
@@ -1566,6 +1582,330 @@ window.closeOverlay = function() {
     state.mode = 'overworld';
 };
 
+// ============================================================================
+// 4B. THE INFINITY TOWER & 10-RELIC ROGUELITE DRAFT SYSTEM
+// ============================================================================
+const TOWER_RELICS = [
+    { id: 'vampiric',   name: 'Vampiric Fangs',    icon: '🧛', rarity: 'Rare',   desc: 'Heal +12% of attack damage dealt per stack.' },
+    { id: 'twinstrike', name: 'Twin-Strike Totem', icon: '⚡', rarity: 'Mythic', desc: '+18% chance per stack to strike twice (2nd hit at 50% dmg).' },
+    { id: 'thorns',     name: 'Briar Thorns',      icon: '🌵', rarity: 'Common', desc: 'Reflect 15% of enemy attack damage back per stack.' },
+    { id: 'prism',      name: 'Elemental Prism',   icon: '💎', rarity: 'Rare',   desc: '+15% super-effective & STAB damage bonus per stack.' },
+    { id: 'aegis',      name: 'Aegis Bastion',     icon: '🛡️', rarity: 'Common', desc: '+20% Guard damage reduction & +15% Guard counter per stack.' },
+    { id: 'siphon',     name: 'Chrono Siphon',     icon: '⏳', rarity: 'Rare',   desc: '+20% heal/drain potency & 25% free charge chance per stack.' },
+    { id: 'berserker',  name: 'Berserker Axe',     icon: '🪓', rarity: 'Common', desc: '+12% Attack power per stack.' },
+    { id: 'ironhide',   name: 'Ironhide Pelt',     icon: '🐻', rarity: 'Common', desc: '+12% Defense & +8% Max HP per stack.' },
+    { id: 'swiftwind',  name: 'Swiftwind Boots',   icon: '👟', rarity: 'Common', desc: '+15% Speed & +12% crit chance (1.5x dmg) per stack.' },
+    { id: 'harvest',    name: 'Soul Harvest',      icon: '👻', rarity: 'Mythic', desc: '+1 bonus Chrono Shard per floor & heal 10% Max HP on KO per stack.' }
+];
+
+function getTowerRelicStacks(id) {
+    return (state.tower && state.tower.relics && state.tower.relics[id]) ? state.tower.relics[id] : 0;
+}
+
+function getTowerCombatStats(mon, isPlayerMon) {
+    if (!isPlayerMon || !state.tower.active) {
+        return { atk: mon.atk, def: mon.def, spd: mon.spd };
+    }
+    const atkMult = 1 + getTowerRelicStacks('berserker') * 0.12;
+    const defMult = 1 + getTowerRelicStacks('ironhide') * 0.12;
+    const spdMult = 1 + getTowerRelicStacks('swiftwind') * 0.15;
+    return {
+        atk: Math.max(5, Math.floor(mon.atk * atkMult)),
+        def: Math.max(5, Math.floor(mon.def * defMult)),
+        spd: Math.max(5, Math.floor(mon.spd * spdMult))
+    };
+}
+
+window.openTowerOverlay = function() {
+    if (state.mode !== 'overworld' && state.mode !== 'overlay' && state.mode !== 'dialogue') return;
+    Sound.blip();
+    state.mode = 'overlay';
+    const modal = document.getElementById('overlay-modal');
+    modal.classList.remove('hidden');
+
+    const lead = state.party[0];
+    const leadStage = lead ? (lead.loopStage || 1) : 1;
+    const naturallyUnlocked = leadStage >= 10 || state.gym10Defeated || state.loop >= 10;
+
+    modal.innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <div class="flex items-center gap-2">
+                <h2 class="font-pixel text-[10px] sm:text-xs text-amber-300">🗼 THE INFINITY TOWER</h2>
+                <span class="px-2 py-0.5 rounded bg-amber-950 border border-amber-500/50 text-[10px] font-bold text-amber-200">
+                    BEST: FLOOR ${state.tower.bestFloor}
+                </span>
+            </div>
+            <button onclick="closeOverlay()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 font-pixel text-[9px] text-white">CLOSE [X]</button>
+        </div>
+
+        <div class="max-w-lg mx-auto w-full bg-slate-900/95 border-2 border-amber-500/60 rounded-2xl p-3 sm:p-4 my-auto text-center">
+            <div class="font-pixel text-[9px] text-purple-300 mb-1">ENDGAME ROGUELITE GAUNTLET</div>
+            <h3 class="font-pixel text-xs sm:text-sm text-white mb-2">CLIMB THE ETERNAL SPIRE</h3>
+            <p class="text-[10px] sm:text-[11px] text-slate-300 leading-relaxed mb-3">
+                Face endless floors of scaling elite guardians where HP carries over between floors. Draft <span class="text-amber-300 font-bold">stackable Relics</span> after every floor and farm <span class="text-purple-300 font-bold">💎 Chrono Shards</span>!
+            </p>
+
+            <div class="grid grid-cols-3 gap-2 bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 mb-3 text-[9px]">
+                <div>
+                    <div class="text-slate-400 font-bold">FLOOR REWARD</div>
+                    <div class="text-purple-300 font-bold mt-0.5">💎 Shards + Relic</div>
+                </div>
+                <div>
+                    <div class="text-slate-400 font-bold">EVERY 5TH FLOOR</div>
+                    <div class="text-amber-300 font-bold mt-0.5">👑 Sovereign (+5💎)</div>
+                </div>
+                <div>
+                    <div class="text-slate-400 font-bold">PORTAL STATUS</div>
+                    <div class="${naturallyUnlocked ? 'text-emerald-400' : 'text-sky-300'} font-bold mt-0.5">
+                        ${naturallyUnlocked ? '✓ UNLOCKED' : `Stage ${leadStage}/10`}
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                ${naturallyUnlocked ? `
+                    <button onclick="startInfinityTowerRun()" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 border-2 border-amber-200 font-pixel text-[10px] sm:text-xs text-slate-950 shadow-lg transition">
+                        🗼 ENTER INFINITY TOWER (FLOOR 1)
+                    </button>
+                ` : `
+                    <button onclick="startInfinityTowerRun()" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 hover:from-indigo-500 hover:to-purple-500 border-2 border-amber-300 font-pixel text-[10px] sm:text-xs text-white shadow-lg transition">
+                        ⚡ ASTRAL OVERCHARGE (INSTANT CHALLENGE)
+                    </button>
+                    <div class="text-[9px] text-slate-400">
+                        Standard unlock: Reach Grovebear Stage 10, Loop 10, or defeat Gym 10.
+                    </div>
+                `}
+            </div>
+        </div>
+
+        <div class="text-center text-[9px] text-slate-400">
+            Your partner is restored to full HP upon entering Floor 1 and when exiting the Tower.
+        </div>
+    `;
+};
+
+window.startInfinityTowerRun = function() {
+    Sound.rebirth();
+    state.party.forEach(mon => {
+        mon.baseTowerMaxHp = mon.maxHp;
+        mon.hp = mon.maxHp;
+    });
+    state.tower.active = true;
+    state.tower.floor = 1;
+    state.tower.shardsEarned = 0;
+    state.tower.relics = {};
+    closeOverlay();
+    updateHUD();
+    launchTowerFloor(1);
+};
+
+function launchTowerFloor(floor) {
+    state.tower.floor = floor;
+    updateHUD();
+
+    const isSovereignFloor = floor % 5 === 0;
+    const wildList = Object.values(SPECIES).filter(s => !s.isStarter);
+    const pLevel = state.party[0] ? state.party[0].level : 5;
+    const baseEnemyLevel = pLevel + floor * 2;
+    const towerMult = 1 + (floor - 1) * 0.06 + (isSovereignFloor ? 0.15 : 0);
+    const towerStage = Math.min(10, 1 + Math.floor(floor / 2));
+
+    const enemyCount = isSovereignFloor ? (floor >= 10 ? 3 : 2) : (floor >= 4 ? 2 : 1);
+    const enemyTeam = [];
+
+    for (let i = 0; i < enemyCount; i++) {
+        const isFinalEnemy = i === enemyCount - 1;
+        if (isSovereignFloor && isFinalEnemy && floor >= 10 && state.echoBoss) {
+            enemyTeam.push(createCreature(
+                state.echoBoss.speciesId,
+                baseEnemyLevel + 3,
+                Math.max(state.echoBoss.legacyMult, towerMult),
+                state.echoBoss.moves,
+                true,
+                10
+            ));
+        } else {
+            const sp = wildList[(floor * 3 + i * 7) % wildList.length];
+            const lvl = baseEnemyLevel + (isSovereignFloor && isFinalEnemy ? 2 : i);
+            const stg = Math.min(10, towerStage + (isFinalEnemy ? 1 : 0));
+            enemyTeam.push(createCreature(sp.id, lvl, towerMult, null, isSovereignFloor && isFinalEnemy, stg));
+        }
+    }
+
+    const trainerName = isSovereignFloor
+        ? `👑 SOVEREIGN GUARDIAN (FL.${floor})`
+        : `🗼 TOWER WARDEN (FL.${floor})`;
+
+    startBattle({
+        isGym: true,
+        isTower: true,
+        towerFloor: floor,
+        isSovereignFloor,
+        gymTier: 0,
+        isFinalGymOfLoop: false,
+        enemyTeam,
+        trainerName
+    });
+}
+
+function openTowerRelicDraftOverlay() {
+    state.mode = 'overlay';
+    const modal = document.getElementById('overlay-modal');
+    modal.classList.remove('hidden');
+
+    const pool = [...TOWER_RELICS];
+    const choices = [];
+    while (choices.length < 3 && pool.length > 0) {
+        const idx = Math.floor(Math.random() * pool.length);
+        choices.push(pool.splice(idx, 1)[0]);
+    }
+
+    const rarityColors = {
+        Common: 'border-slate-500 bg-slate-900/95 text-slate-300',
+        Rare:   'border-sky-400 bg-sky-950/60 text-sky-300',
+        Mythic: 'border-amber-400 bg-purple-950/75 text-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.2)]'
+    };
+
+    const pMon = state.party[0];
+    const activeRelicKeys = Object.keys(state.tower.relics);
+
+    modal.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <div>
+                <div class="font-pixel text-[9px] text-amber-400">🗼 FLOOR ${state.tower.floor} CLEARED!</div>
+                <h2 class="font-pixel text-xs text-white mt-0.5">DRAFT A ROGUELITE RELIC</h2>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="px-2 py-1 rounded bg-purple-950 border border-purple-500/50 text-[10px] font-bold text-purple-200">
+                    Run Bank: +${state.tower.shardsEarned} 💎
+                </span>
+                <button onclick="cashOutInfinityTower()" class="px-2.5 py-1 rounded bg-rose-800 hover:bg-rose-700 border border-rose-400/60 font-pixel text-[8px] sm:text-[9px] text-white">
+                    CASH OUT & EXIT
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 my-auto py-2">
+            ${choices.map(rel => {
+                const curStacks = getTowerRelicStacks(rel.id);
+                const cardCls = rarityColors[rel.rarity] || rarityColors.Common;
+                return `
+                    <button onclick="pickTowerRelic('${rel.id}')" class="border-2 ${cardCls} hover:scale-[1.02] rounded-2xl p-3 text-left flex flex-col justify-between transition">
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-2xl">${rel.icon}</span>
+                                <span class="font-pixel text-[8px] px-1.5 py-0.5 rounded bg-slate-950/85 border border-current uppercase">${rel.rarity}</span>
+                            </div>
+                            <div class="font-pixel text-[10px] text-white leading-snug">${rel.name.toUpperCase()}</div>
+                            <p class="text-[10px] text-slate-200 mt-1.5 leading-snug">${rel.desc}</p>
+                        </div>
+                        <div class="mt-3 pt-1.5 border-t border-slate-700/70 flex items-center justify-between text-[9px] font-bold">
+                            <span class="text-amber-300">${curStacks > 0 ? `STACK x${curStacks} ➔ x${curStacks + 1}` : 'NEW RELIC'}</span>
+                            <span class="text-white">SELECT ➔</span>
+                        </div>
+                    </button>
+                `;
+            }).join('')}
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[9px] text-slate-400 border-t border-slate-800 pt-1.5">
+            <span>
+                Active Relics: ${activeRelicKeys.length === 0 ? 'None' : activeRelicKeys.map(k => {
+                    const r = TOWER_RELICS.find(x => x.id === k);
+                    const c = state.tower.relics[k];
+                    return `${r.icon}${r.name}${c > 1 ? ` x${c}` : ''}`;
+                }).join(' • ')}
+            </span>
+            ${pMon ? `<span class="text-emerald-300 font-bold">Partner HP: ${pMon.hp}/${pMon.maxHp}</span>` : ''}
+        </div>
+    `;
+}
+
+window.pickTowerRelic = function(relicId) {
+    Sound.levelUp();
+    state.tower.relics[relicId] = (state.tower.relics[relicId] || 0) + 1;
+
+    // Ironhide Pelt immediately grants +8% Max HP per stack
+    if (relicId === 'ironhide') {
+        const ironStacks = getTowerRelicStacks('ironhide');
+        state.party.forEach(mon => {
+            const baseMax = mon.baseTowerMaxHp || mon.maxHp;
+            const updatedMax = Math.floor(baseMax * (1 + ironStacks * 0.08));
+            const hpGain = Math.max(0, updatedMax - mon.maxHp);
+            mon.maxHp = updatedMax;
+            mon.hp = Math.min(mon.maxHp, mon.hp + hpGain);
+        });
+    }
+
+    const nextFloor = state.tower.floor + 1;
+    closeOverlay();
+    updateHUD();
+    launchTowerFloor(nextFloor);
+};
+
+window.cashOutInfinityTower = function() {
+    const clearedFloor = state.tower.floor;
+    if (clearedFloor > state.tower.bestFloor) {
+        state.tower.bestFloor = clearedFloor;
+    }
+    const bankedShards = state.tower.shardsEarned;
+    state.shards += bankedShards;
+
+    state.party.forEach(mon => {
+        if (mon.baseTowerMaxHp) {
+            mon.maxHp = mon.baseTowerMaxHp;
+            delete mon.baseTowerMaxHp;
+        }
+        mon.hp = mon.maxHp;
+    });
+
+    state.tower.active = false;
+    state.tower.floor = 1;
+    state.tower.shardsEarned = 0;
+    state.tower.relics = {};
+    state.battle = null;
+
+    closeOverlay();
+    updateHUD();
+    Sound.heal();
+    showDialogue([
+        `🗼 You cashed out of The Infinity Tower after clearing Floor ${clearedFloor}!`,
+        `💎 Banked +${bankedShards} Chrono Shards! (Best Record: Floor ${state.tower.bestFloor}).`
+    ]);
+};
+
+function endTowerDefeat() {
+    const failedFloor = state.tower.floor;
+    const savedShards = Math.floor(state.tower.shardsEarned * 0.5);
+    state.shards += savedShards;
+
+    state.party.forEach(mon => {
+        if (mon.baseTowerMaxHp) {
+            mon.maxHp = mon.baseTowerMaxHp;
+            delete mon.baseTowerMaxHp;
+        }
+        mon.hp = mon.maxHp;
+    });
+
+    state.tower.active = false;
+    state.tower.floor = 1;
+    state.tower.shardsEarned = 0;
+    state.tower.relics = {};
+    state.battle = null;
+
+    state.player = {
+        x: 9, y: 167, renderX: 9, renderY: 167, fromX: 9, fromY: 167,
+        moving: false, moveProgress: 0, dir: 'up', step: 0
+    };
+    state.mode = 'overworld';
+    updateHUD();
+    Sound.heal();
+    showDialogue([
+        `💀 Defeated on Floor ${failedFloor} of The Infinity Tower!`,
+        `💎 Salvaged 50% of your run bank (+${savedShards} Chrono Shards) and warped to Chrono Sanctuary.`
+    ]);
+}
+
 // Chrono Shard Permanent +1% Stat Upgrades & Unlimited Move Changer
 const TUTOR_MOVES = [
     { id: 'flameWheel',   label: 'FLAME WHEEL',  type: 'Fire' },
@@ -1608,7 +1948,6 @@ window.openShardShopOverlay = function(monIdx = 0, slotIdx = 0) {
             <button onclick="closeOverlay()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 font-pixel text-[9px] text-white">CLOSE [X]</button>
         </div>
 
-        <!-- Repeatable +1% Stat & XP Upgrades -->
         <div>
             <div class="text-[9px] font-bold text-amber-300 mb-1">PERMANENT BLOODLINE AMPLIFIERS (Repeatable • 💎 2 Shards Each)</div>
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
@@ -1624,7 +1963,6 @@ window.openShardShopOverlay = function(monIdx = 0, slotIdx = 0) {
             </div>
         </div>
 
-        <!-- Unlimited Move Changer (Overwrite or Fill Any Slot Anytime) -->
         ${targetMon ? `
         <div class="bg-slate-900/95 border border-indigo-500/40 rounded-xl p-2.5 mt-1">
             <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
@@ -1638,7 +1976,6 @@ window.openShardShopOverlay = function(monIdx = 0, slotIdx = 0) {
                 </div>
             </div>
 
-            <!-- Step 1: Pick Which Move Slot to Replace or Fill -->
             <div class="text-[9px] text-slate-400 mb-1">1. Select Move Slot on <strong class="text-white">${targetMon.name}</strong> to Replace / Fill:</div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-2">
                 ${[0, 1, 2, 3].map(sIdx => {
@@ -1654,7 +1991,6 @@ window.openShardShopOverlay = function(monIdx = 0, slotIdx = 0) {
                 }).join('')}
             </div>
 
-            <!-- Step 2: Pick Any Technique to Put Into That Slot -->
             <div class="text-[9px] text-slate-400 mb-1">2. Choose Technique to Set into <strong class="text-amber-300">Slot ${safeSlotIdx + 1}</strong>:</div>
             <div class="flex flex-wrap gap-1.5">
                 ${TUTOR_MOVES.map(tm => {
@@ -1757,7 +2093,7 @@ const GATE_LOOP_REQ = { 9: 2, 10: 3, 12: 4, 13: 5, 14: 6, 15: 7, 16: 8, 17: 9, 1
 function isTileBlocked(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return true;
     const tile = WORLD_MAP[ty][tx];
-    if (tile === 1 || tile === 5 || tile === 7 || tile === 8 || tile === 11) return true;
+    if (tile === 1 || tile === 5 || tile === 7 || tile === 8 || tile === 11 || tile === 19) return true;
     if (GATE_LOOP_REQ[tile] && state.loop < GATE_LOOP_REQ[tile]) return true;
     if (NPCS.some(n => n.x === tx && n.y === ty)) return true;
     return false;
@@ -1767,7 +2103,7 @@ function startStep(dir) {
     if (state.mode !== 'overworld' || state.player.moving) return;
     state.player.dir = dir;
     const dx = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
-    const dy = dir === 'up' ? -1 : dir === 'down' ? 1 : 0;
+    const dy = dir === 'up' ? -1 : state.player.dir === 'down' ? 1 : 0;
     const nx = state.player.x + dx;
     const ny = state.player.y + dy;
 
@@ -1871,6 +2207,10 @@ function interactFront() {
             window.openShardShopOverlay();
             return;
         }
+        if (frontTile === 19) {
+            window.openTowerOverlay();
+            return;
+        }
         const reqLoop = GATE_LOOP_REQ[frontTile];
         if (reqLoop && state.loop < reqLoop) {
             showDialogue([`A temporal seal blocks the northern gate. Conquer Gym ${reqLoop - 1} in Loop #${reqLoop - 1} to unlock Zone ${reqLoop}!`]);
@@ -1899,7 +2239,7 @@ function interactFront() {
 }
 
 // ============================================================================
-// 6. TURN-BASED BATTLE ENGINE (Wild Encounters + 10 Shifting Gyms + Echo Boss)
+// 6. TURN-BASED BATTLE ENGINE (Wild Encounters + 10 Gyms + Infinity Tower)
 // ============================================================================
 function getZoneTierByY(y) {
     if (y <= 15) return 10;
@@ -2005,12 +2345,15 @@ function triggerGymBattle(gymTier = 1) {
     startBattle({ isGym: true, gymTier, isFinalGymOfLoop, enemyTeam, trainerName });
 }
 
-function startBattle({ isGym, gymTier = 0, isFinalGymOfLoop = false, enemyTeam, trainerName }) {
+function startBattle({ isGym, isTower = false, towerFloor = 0, isSovereignFloor = false, gymTier = 0, isFinalGymOfLoop = false, enemyTeam, trainerName }) {
     Sound.encounter();
     const firstHealthy = state.party.findIndex(m => m.hp > 0);
     state.mode = 'battle';
     state.battle = {
         isGym,
+        isTower,
+        towerFloor,
+        isSovereignFloor,
         gymTier,
         isFinalGymOfLoop,
         trainerName,
@@ -2023,7 +2366,9 @@ function startBattle({ isGym, gymTier = 0, isFinalGymOfLoop = false, enemyTeam, 
         healCooldown: 0,
         guardCharged: false,
         msgQueue: [
-            isGym
+            isTower
+                ? `🗼 TOWER FLOOR ${towerFloor}: ${trainerName} deploys ${enemyTeam[0].name} (Lv.${enemyTeam[0].level})!`
+                : isGym
                 ? `${trainerName} challenges you! Go, ${enemyTeam[0].name}!`
                 : `A wild ${enemyTeam[0].name} (Lv.${enemyTeam[0].level}) jumped out!`
         ],
@@ -2068,32 +2413,76 @@ function executePlayerMove(moveIdx) {
     const eMoveId = eMon.moves[Math.floor(Math.random() * eMon.moves.length)];
     const eMove = MOVES[eMoveId];
 
-    const playerFirst = pMon.spd >= eMon.spd;
+    const pCombatStats = getTowerCombatStats(pMon, true);
+    const eCombatStats = getTowerCombatStats(eMon, false);
+    const playerFirst = pCombatStats.spd >= eCombatStats.spd;
     const msgs = [];
 
     const performAttack = (attacker, defender, move, isPlayerAttacker) => {
         if (attacker.hp <= 0 || defender.hp <= 0) return;
-        const stab = attacker.type === move.type ? 1.2 : 1.0;
+        const atkStats = getTowerCombatStats(attacker, isPlayerAttacker);
+        const defStats = getTowerCombatStats(defender, !isPlayerAttacker);
+
+        const prismStacks = (isPlayerAttacker && b.isTower) ? getTowerRelicStacks('prism') : 0;
+        const prismBonus = 1 + prismStacks * 0.15;
+        const stab = attacker.type === move.type ? 1.2 * prismBonus : 1.0;
         const eff = getTypeMult(move.type, defender.type);
+        const effMult = eff > 1 ? eff * prismBonus : eff;
+
         const variance = 0.9 + Math.random() * 0.2;
-        const guardBoost = (isPlayerAttacker && b.guardCharged) ? 1.25 : 1.0;
+        const aegisStacks = b.isTower ? getTowerRelicStacks('aegis') : 0;
+        const guardBoost = (isPlayerAttacker && b.guardCharged) ? (1.25 + aegisStacks * 0.15) : 1.0;
         if (isPlayerAttacker && b.guardCharged) b.guardCharged = false;
-        const raw = (((2 * attacker.level / 5 + 2) * move.power * (attacker.atk / defender.def)) / 14 + 3) * stab * eff * variance * guardBoost;
-        const dmg = Math.max(1, Math.floor(raw));
+
+        // Swiftwind Boots crit check (+12% crit chance per stack for 1.5x damage)
+        const swiftStacks = (isPlayerAttacker && b.isTower) ? getTowerRelicStacks('swiftwind') : 0;
+        const isCrit = swiftStacks > 0 && Math.random() < Math.min(0.75, swiftStacks * 0.12);
+        const critMult = isCrit ? 1.5 : 1.0;
+
+        const raw = (((2 * attacker.level / 5 + 2) * move.power * (atkStats.atk / defStats.def)) / 14 + 3) * stab * effMult * variance * guardBoost * critMult;
+        let dmg = Math.max(1, Math.floor(raw));
+
+        // Twin-Strike Totem check (+18% chance per stack to strike twice for +50% damage)
+        const twinStacks = (isPlayerAttacker && b.isTower) ? getTowerRelicStacks('twinstrike') : 0;
+        const isTwin = twinStacks > 0 && Math.random() < Math.min(0.80, twinStacks * 0.18);
+        if (isTwin) {
+            dmg = Math.floor(dmg * 1.5);
+        }
 
         defender.hp = Math.max(0, defender.hp - dmg);
-        Sound.hit(eff > 1);
+        Sound.hit(eff > 1 || isCrit);
         if (isPlayerAttacker) b.animShakeEnemy = 10;
         else b.animShakePlayer = 10;
 
-        msgs.push(`${attacker.isEcho ? 'ECHO ' : ''}${attacker.name} used ${move.name}${guardBoost > 1 ? ' (GUARD COUNTER +25%)' : ''}! (-${dmg} HP)`);
-        if (eff > 1) msgs.push(`It's super effective!`);
+        const tags = [];
+        if (isCrit) tags.push('CRIT!');
+        if (isTwin) tags.push('⚡TWIN-STRIKE!');
+        if (guardBoost > 1) tags.push(`GUARD +${Math.round((guardBoost - 1) * 100)}%`);
+        const tagStr = tags.length ? ` (${tags.join(' • ')})` : '';
+
+        msgs.push(`${attacker.isEcho ? 'ECHO ' : ''}${attacker.name} used ${move.name}${tagStr}! (-${dmg} HP)`);
+        if (eff > 1) msgs.push(prismStacks > 0 ? `💎 Elemental Prism amplified super-effective hit!` : `It's super effective!`);
         else if (eff < 1) msgs.push(`It's not very effective...`);
 
-        if (move.kind === 'drain') {
-            const healAmt = Math.max(2, Math.floor(dmg * 0.5));
+        // Move Drain + Vampiric Fangs + Chrono Siphon
+        const vampStacks = (isPlayerAttacker && b.isTower) ? getTowerRelicStacks('vampiric') : 0;
+        const siphonStacks = (isPlayerAttacker && b.isTower) ? getTowerRelicStacks('siphon') : 0;
+        const siphonMult = 1 + siphonStacks * 0.20;
+        const drainRatio = (move.kind === 'drain' ? 0.5 : 0) + vampStacks * 0.12;
+        if (drainRatio > 0 && attacker.hp < attacker.maxHp) {
+            const healAmt = Math.max(2, Math.floor(dmg * drainRatio * siphonMult));
             attacker.hp = Math.min(attacker.maxHp, attacker.hp + healAmt);
-            msgs.push(`${attacker.name} drained ${healAmt} HP!`);
+            msgs.push(`${vampStacks > 0 && move.kind !== 'drain' ? '🧛 Vampiric Fangs:' : ''} ${attacker.name} drained +${healAmt} HP!`);
+        }
+
+        // Briar Thorns reflection when enemy hits player
+        if (!isPlayerAttacker && b.isTower && attacker.hp > 0) {
+            const thornStacks = getTowerRelicStacks('thorns');
+            if (thornStacks > 0) {
+                const reflectDmg = Math.max(1, Math.floor(dmg * 0.15 * thornStacks));
+                attacker.hp = Math.max(0, attacker.hp - reflectDmg);
+                msgs.push(`🌵 Briar Thorns reflected -${reflectDmg} HP back to ${attacker.name}!`);
+            }
         }
     };
 
@@ -2134,15 +2523,20 @@ function attemptHealChance() {
         return;
     }
 
-    b.healCharges -= 1;
+    const siphonStacks = b.isTower ? getTowerRelicStacks('siphon') : 0;
+    const freeCharge = siphonStacks > 0 && Math.random() < Math.min(0.75, siphonStacks * 0.25);
+    if (!freeCharge) {
+        b.healCharges -= 1;
+    }
     b.healCooldown = 2;
     const msgs = [];
 
     if (Math.random() < 0.75) {
-        const healAmt = Math.max(8, Math.floor(pMon.maxHp * 0.45));
+        const siphonMult = 1 + siphonStacks * 0.20;
+        const healAmt = Math.max(8, Math.floor(pMon.maxHp * 0.45 * siphonMult));
         pMon.hp = Math.min(pMon.maxHp, pMon.hp + healAmt);
         Sound.heal();
-        msgs.push(`💚 Chrono Recovery succeeded! ${pMon.name} restored +${healAmt} HP! (${b.healCharges}/3 left)`);
+        msgs.push(`💚 Chrono Recovery succeeded! ${pMon.name} restored +${healAmt} HP!${freeCharge ? ' (⏳ Siphon saved charge!)' : ''} (${b.healCharges}/3 left)`);
     } else {
         Sound.bump();
         msgs.push(`⚡ Chrono Recovery fizzled! The time-rift energy scattered! (${b.healCharges}/3 left)`);
@@ -2151,10 +2545,12 @@ function attemptHealChance() {
     // Enemy still attacks during the recovery turn
     const eMoveId = eMon.moves[Math.floor(Math.random() * eMon.moves.length)];
     const eMove = MOVES[eMoveId];
+    const pCombatStats = getTowerCombatStats(pMon, true);
+    const eCombatStats = getTowerCombatStats(eMon, false);
     const stab = eMon.type === eMove.type ? 1.2 : 1.0;
     const eff = getTypeMult(eMove.type, pMon.type);
     const variance = 0.9 + Math.random() * 0.2;
-    const rawDmg = (((2 * eMon.level / 5 + 2) * eMove.power * (eMon.atk / pMon.def)) / 14 + 3) * stab * eff * variance;
+    const rawDmg = (((2 * eMon.level / 5 + 2) * eMove.power * (eCombatStats.atk / pCombatStats.def)) / 14 + 3) * stab * eff * variance;
     const dmg = Math.max(1, Math.floor(rawDmg));
 
     pMon.hp = Math.max(0, pMon.hp - dmg);
@@ -2179,27 +2575,34 @@ function attemptGuardBrace() {
     if (hadCooldown) b.healCooldown = Math.max(0, b.healCooldown - 1);
     b.guardCharged = true;
 
+    const aegisStacks = b.isTower ? getTowerRelicStacks('aegis') : 0;
+    const dmgTakenMult = Math.max(0.15, 0.50 - aegisStacks * 0.10);
+    const blockPct = Math.round((1 - dmgTakenMult) * 100);
+    const counterPct = 25 + aegisStacks * 15;
+
     const msgs = [
-        `${pMon.name} braced in a defensive Guard! Incoming damage halved & next attack +25%!`
+        `${pMon.name} braced in Guard! Incoming damage -${blockPct}% & next attack +${counterPct}%!`
     ];
     if (hadCooldown) {
         msgs.push(`Chrono Recovery cooldown sped up by 1 turn!`);
     }
 
-    // Enemy attacks into Grovebear's raised guard (50% damage reduction)
+    // Enemy attacks into Grovebear's raised guard
     const eMoveId = eMon.moves[Math.floor(Math.random() * eMon.moves.length)];
     const eMove = MOVES[eMoveId];
+    const pCombatStats = getTowerCombatStats(pMon, true);
+    const eCombatStats = getTowerCombatStats(eMon, false);
     const stab = eMon.type === eMove.type ? 1.2 : 1.0;
     const eff = getTypeMult(eMove.type, pMon.type);
     const variance = 0.9 + Math.random() * 0.2;
-    const rawDmg = (((2 * eMon.level / 5 + 2) * eMove.power * (eMon.atk / pMon.def)) / 14 + 3) * stab * eff * variance * 0.5;
+    const rawDmg = (((2 * eMon.level / 5 + 2) * eMove.power * (eCombatStats.atk / pCombatStats.def)) / 14 + 3) * stab * eff * variance * dmgTakenMult;
     const dmg = Math.max(1, Math.floor(rawDmg));
 
     pMon.hp = Math.max(0, pMon.hp - dmg);
     Sound.hit(false);
     b.animShakePlayer = 6;
 
-    msgs.push(`🛡️ GUARD BLOCK! ${eMon.isEcho ? 'ECHO ' : ''}${eMon.name}'s ${eMove.name} was halved! (-${dmg} HP)`);
+    msgs.push(`🛡️ GUARD BLOCK! ${eMon.isEcho ? 'ECHO ' : ''}${eMon.name}'s ${eMove.name} reduced by ${blockPct}%! (-${dmg} HP)`);
 
     updateHUD();
     queueBattleMsg(msgs, () => checkBattleOutcome());
@@ -2207,6 +2610,13 @@ function attemptGuardBrace() {
 
 function attemptRun() {
     const b = state.battle;
+    if (b.isTower) {
+        Sound.blip();
+        queueBattleMsg([`Retreating from The Infinity Tower...`], () => {
+            window.cashOutInfinityTower();
+        });
+        return;
+    }
     if (b.isGym) {
         Sound.bump();
         queueBattleMsg([`There's no running from a Shifting Gym challenge!`]);
@@ -2244,7 +2654,9 @@ function checkBattleOutcome() {
                 const atkMult = mon.legacyMult * (1 + (state.upgrades.atkPct || 0) * 0.01);
                 const defMult = mon.legacyMult * (1 + (state.upgrades.defPct || 0) * 0.01);
                 const spdMult = mon.legacyMult * (1 + (state.upgrades.spdPct || 0) * 0.01);
-                mon.maxHp = Math.floor((sp.hp * 1.45 * (1 + (mon.level - 1) * 0.16)) * hpMult);
+                const ironBonus = (b.isTower && getTowerRelicStacks('ironhide') > 0) ? (1 + getTowerRelicStacks('ironhide') * 0.08) : 1;
+                mon.baseTowerMaxHp = Math.floor((sp.hp * 1.45 * (1 + (mon.level - 1) * 0.16)) * hpMult);
+                mon.maxHp = Math.floor(mon.baseTowerMaxHp * ironBonus);
                 mon.hp = mon.maxHp;
                 mon.atk = Math.floor((sp.atk * (1 + (mon.level - 1) * 0.16)) * atkMult);
                 mon.def = Math.floor((sp.def * (1 + (mon.level - 1) * 0.16)) * defMult);
@@ -2260,6 +2672,16 @@ function checkBattleOutcome() {
         };
 
         awardXpAndCheckLevel(pMon, xpGain);
+
+        // Soul Harvest Relic: Heal 10% Max HP per stack on enemy KO in Tower
+        if (b.isTower && pMon.hp > 0) {
+            const harvestStacks = getTowerRelicStacks('harvest');
+            if (harvestStacks > 0 && pMon.hp < pMon.maxHp) {
+                const healAmt = Math.max(4, Math.floor(pMon.maxHp * 0.10 * harvestStacks));
+                pMon.hp = Math.min(pMon.maxHp, pMon.hp + healAmt);
+                msgs.push(`👻 Soul Harvest restored +${healAmt} HP to ${pMon.name}!`);
+            }
+        }
 
         const benchRecipients = state.party.filter((m, idx) => idx !== b.playerIdx && m.hp > 0);
         if (benchRecipients.length > 0) {
@@ -2277,6 +2699,25 @@ function checkBattleOutcome() {
                     : `${b.trainerName} sends out ${nextEnemy.name} (Lv.${nextEnemy.level})!`
             );
             queueBattleMsg(msgs);
+        } else if (b.isTower) {
+            const fl = b.towerFloor;
+            const harvestBonus = getTowerRelicStacks('harvest');
+            const shardReward = 1 + Math.floor(fl / 3) + (b.isSovereignFloor ? 5 : 0) + harvestBonus;
+            state.tower.shardsEarned += shardReward;
+            if (fl > state.tower.bestFloor) state.tower.bestFloor = fl;
+
+            if (b.isSovereignFloor && pMon.hp > 0 && pMon.hp < pMon.maxHp) {
+                const restHeal = Math.max(5, Math.floor(pMon.maxHp * 0.30));
+                pMon.hp = Math.min(pMon.maxHp, pMon.hp + restHeal);
+                msgs.push(`👑 Sovereign Milestone! ${pMon.name} healed +${restHeal} HP (+30%)!`);
+            }
+
+            updateHUD();
+            msgs.push(`🗼 FLOOR ${fl} CLEARED! Added +${shardReward} 💎 to Run Bank!`);
+            queueBattleMsg(msgs, () => {
+                state.battle = null;
+                openTowerRelicDraftOverlay();
+            });
         } else if (b.isGym) {
             state[`gym${b.gymTier}Defeated`] = true;
 
@@ -2326,6 +2767,10 @@ function checkBattleOutcome() {
         if (nextHealthy !== -1) {
             b.playerIdx = nextHealthy;
             queueBattleMsg([`${pMon.name} fainted! Go, ${state.party[nextHealthy].name}!`]);
+        } else if (b.isTower) {
+            queueBattleMsg([`💀 ${pMon.name} fell on Floor ${b.towerFloor} of The Infinity Tower!`], () => {
+                endTowerDefeat();
+            });
         } else {
             queueBattleMsg([`Your partner is out of energy! Warping back to Chrono Sanctuary...`], () => {
                 state.party.forEach(m => m.hp = m.maxHp);
@@ -2369,7 +2814,7 @@ function drawTile(tx, ty, px, py) {
     const zoneTier = getZoneTierByY(ty);
     const zp = ZONE_PALETTES[zoneTier] || ZONE_PALETTES[1];
 
-    if (t === 0 || t === 3 || t === 4 || t === 8 || t === 11 || isGateOpen) {
+    if (t === 0 || t === 3 || t === 4 || t === 8 || t === 11 || t === 19 || isGateOpen) {
         ctx.fillStyle = zp.ground;
         ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
         ctx.fillStyle = zp.speck1;
@@ -2494,6 +2939,30 @@ function drawTile(tx, ty, px, py) {
         ctx.fillStyle = `rgba(216, 180, 254, ${glow})`;
         ctx.fillRect(px + 10, py + 2, 4, 10);
         ctx.fillRect(px + 8, py + 5, 8, 4);
+    } else if (t === 19) {
+        // Animated Swirling Golden/Indigo Astral Portal for The Infinity Tower
+        const cx = px + TILE_SIZE / 2;
+        const cy = py + TILE_SIZE / 2;
+        const pulse = Math.sin(state.tick * 0.14) * 1.5;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 10 + pulse * 0.4, 0, Math.PI * 2);
+        ctx.fillStyle = '#1e1b4b';
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.stroke();
+
+        ctx.translate(cx, cy);
+        ctx.rotate(state.tick * 0.08);
+        ctx.fillStyle = '#a855f7';
+        ctx.fillRect(-5, -5, 10, 10);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(-3.5, -3.5, 7, 7);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-1.5, -1.5, 3, 3);
+        ctx.restore();
     }
 }
 
@@ -2623,26 +3092,26 @@ function drawBattle() {
     if (!pMon || !eMon) return;
 
     const skyGrad = ctx.createLinearGradient(0, 0, 0, 214);
-    skyGrad.addColorStop(0, b.isGym ? '#311042' : '#1e3a8a');
-    skyGrad.addColorStop(1, b.isGym ? '#4c1d95' : '#38bdf8');
+    skyGrad.addColorStop(0, b.isTower ? '#1e1b4b' : b.isGym ? '#311042' : '#1e3a8a');
+    skyGrad.addColorStop(1, b.isTower ? '#581c87' : b.isGym ? '#4c1d95' : '#38bdf8');
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, 480, 214);
 
     // Platforms
-    ctx.fillStyle = b.isGym ? '#6d28d9' : '#16a34a';
+    ctx.fillStyle = b.isTower ? '#9333ea' : b.isGym ? '#6d28d9' : '#16a34a';
     ctx.beginPath();
     ctx.ellipse(355, 118, 72, 18, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = b.isGym ? '#4c1d95' : '#15803d';
+    ctx.fillStyle = b.isTower ? '#581c87' : b.isGym ? '#4c1d95' : '#15803d';
     ctx.beginPath();
     ctx.ellipse(355, 118, 56, 12, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = b.isGym ? '#6d28d9' : '#22c55e';
+    ctx.fillStyle = b.isTower ? '#9333ea' : b.isGym ? '#6d28d9' : '#22c55e';
     ctx.beginPath();
     ctx.ellipse(122, 200, 86, 22, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = b.isGym ? '#4c1d95' : '#16a34a';
+    ctx.fillStyle = b.isTower ? '#581c87' : b.isGym ? '#4c1d95' : '#16a34a';
     ctx.beginPath();
     ctx.ellipse(122, 200, 68, 15, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -2660,7 +3129,7 @@ function drawBattle() {
     ctx.drawImage(eSprite, Math.round(355 - eSize / 2) + eShake, Math.round(134 - eSize) + eBob, eSize, eSize);
     ctx.restore();
 
-    // Draw Player Sprite (uses cached canvas with black-background keying + crisp pixel rendering)
+    // Draw Player Sprite
     const pShake = b.animShakePlayer > 0 ? (b.animShakePlayer % 2 === 0 ? -5 : 5) : 0;
     const pStage = Math.max(1, Math.min(10, pMon.loopStage || 1));
     const pSize = 152 + (pStage - 1) * 7.5;
@@ -2693,12 +3162,30 @@ function drawBattle() {
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = '10px Inter, sans-serif';
-    const teamCountTag = b.isGym ? ` [${b.enemyIdx + 1}/${b.enemyTeam.length}]` : '';
+    const teamCountTag = (b.isGym || b.isTower) ? ` [${b.enemyIdx + 1}/${b.enemyTeam.length}]` : '';
     ctx.fillText(`${TYPES[eMon.type].icon} ${eMon.type} • Stg ${eStage}/10 • HP ${eMon.hp}/${eMon.maxHp}${teamCountTag}`, 22, 60);
+
+    // Infinity Tower Floor & Active Relics HUD Pill
+    if (b.isTower) {
+        const relicEntries = Object.entries(state.tower.relics);
+        const relicIcons = relicEntries.map(([id, cnt]) => {
+            const r = TOWER_RELICS.find(x => x.id === id);
+            return r ? `${r.icon}${cnt > 1 ? cnt : ''}` : '';
+        }).join(' ');
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(248, 14, 218, 24);
+        ctx.strokeRect(248, 14, 218, 24);
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.fillText(`🗼 TOWER FL.${b.towerFloor} ${relicIcons ? `• ${relicIcons}` : ''}`, 256, 30);
+    }
 
     // Player Status Box
     ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
     ctx.strokeStyle = '#818cf8';
+    ctx.lineWidth = 2;
     ctx.fillRect(248, 136, 218, 66);
     ctx.strokeRect(248, 136, 218, 66);
 
@@ -2718,7 +3205,8 @@ function drawBattle() {
     ctx.font = '10px Inter, sans-serif';
     const legacyPct = Math.round((pMon.legacyMult - 1) * 100);
     const guardTag = b.guardCharged ? ' • 🛡️+25%' : '';
-    ctx.fillText(`HP ${pMon.hp}/${pMon.maxHp} • Stg ${pStage}/10${legacyPct > 0 ? ` (+${legacyPct}%)` : ''}${guardTag}`, 258, 181);
+    const towerTag = b.isTower ? ` • 🗼FL.${b.towerFloor}` : '';
+    ctx.fillText(`HP ${pMon.hp}/${pMon.maxHp} • Stg ${pStage}/10${legacyPct > 0 ? ` (+${legacyPct}%)` : ''}${guardTag}${towerTag}`, 258, 181);
 
     const xpPct = Math.min(1, pMon.xp / pMon.nextXp);
     ctx.fillStyle = '#1e293b';
@@ -2747,7 +3235,8 @@ function drawBattle() {
             ? `⏳ HEAL (${b.healCooldown}T)`
             : `💚 HEAL (${b.healCharges}/3)`;
         const guardLabel = b.guardCharged ? '🛡️ GUARD (+25%)' : '🛡️ GUARD';
-        const opts = ['⚔️ FIGHT', healLabel, guardLabel, '🏃 RUN'];
+        const runLabel = b.isTower ? '🚪 EXIT' : '🏃 RUN';
+        const opts = ['⚔️ FIGHT', healLabel, guardLabel, runLabel];
         opts.forEach((label, i) => {
             const ox = 224 + (i % 2) * 116;
             const oy = 244 + Math.floor(i / 2) * 34;
@@ -2876,7 +3365,7 @@ function handleInput(action) {
     Sound.init();
 
     if (state.mode === 'overlay') {
-        if (action === 'b' && state.party.length > 0) window.closeOverlay();
+        if (action === 'b' && state.party.length > 0 && !state.tower.active) window.closeOverlay();
         return;
     }
 
@@ -2895,138 +3384,208 @@ function handleInput(action) {
         if (b.phase === 'menu') {
             if (action === 'left' || action === 'right') b.cursor ^= 1;
             if (action === 'up' || action === 'down') b.cursor ^= 2;
+            if (action === 'left' || action === 'right' || action === 'up' || action === 'down') Sound.blip();
             if (action === 'a') {
                 Sound.blip();
                 if (b.cursor === 0) {
-                    const pMon = state.party[b.playerIdx];
                     b.phase = 'moves';
-                    b.cursor = Math.min(pMon.lastMoveIdx || 0, pMon.moves.length - 1);
+                    const activeMon = state.party[b.playerIdx];
+                    b.cursor = Math.min(activeMon.lastMoveIdx || 0, activeMon.moves.length - 1);
+                } else if (b.cursor === 1) {
+                    attemptHealChance();
+                } else if (b.cursor === 2) {
+                    attemptGuardBrace();
+                } else if (b.cursor === 3) {
+                    attemptRun();
                 }
-                else if (b.cursor === 1) attemptHealChance();
-                else if (b.cursor === 2) attemptGuardBrace();
-                else if (b.cursor === 3) attemptRun();
             }
             return;
         }
 
         if (b.phase === 'moves') {
             const pMon = state.party[b.playerIdx];
-            if (action === 'b') { Sound.blip(); b.phase = 'menu'; b.cursor = 0; return; }
             if (action === 'left' || action === 'right') {
                 const next = b.cursor ^ 1;
-                if (next < pMon.moves.length) b.cursor = next;
+                if (next < pMon.moves.length) { b.cursor = next; Sound.blip(); }
             }
             if (action === 'up' || action === 'down') {
                 const next = b.cursor ^ 2;
-                if (next < pMon.moves.length) b.cursor = next;
+                if (next < pMon.moves.length) { b.cursor = next; Sound.blip(); }
             }
-            if (action === 'a') executePlayerMove(b.cursor);
+            if (action === 'b') {
+                Sound.blip();
+                b.phase = 'menu';
+                b.cursor = 0;
+            }
+            if (action === 'a') {
+                executePlayerMove(b.cursor);
+            }
             return;
         }
 
         if (b.phase === 'squad') {
-            if (action === 'b') { Sound.blip(); b.phase = 'menu'; b.cursor = 2; return; }
+            const maxIdx = state.party.length - 1;
             if (action === 'left' || action === 'up') {
+                b.cursor = b.cursor > 0 ? b.cursor - 1 : maxIdx;
                 Sound.blip();
-                b.cursor = (b.cursor - 1 + state.party.length) % state.party.length;
             }
             if (action === 'right' || action === 'down') {
+                b.cursor = b.cursor < maxIdx ? b.cursor + 1 : 0;
                 Sound.blip();
-                b.cursor = (b.cursor + 1) % state.party.length;
             }
-            if (action === 'a') confirmBattleSwitch(b.cursor);
+            if (action === 'b') {
+                Sound.blip();
+                b.phase = 'menu';
+                b.cursor = 2;
+            }
+            if (action === 'a') {
+                const chosen = state.party[b.cursor];
+                if (b.cursor === b.playerIdx) {
+                    Sound.bump();
+                    queueBattleMsg([`${chosen.name} is already in battle!`]);
+                } else if (chosen.hp <= 0) {
+                    Sound.bump();
+                    queueBattleMsg([`${chosen.name} has no energy left to battle!`]);
+                } else {
+                    const prevMon = state.party[b.playerIdx];
+                    b.playerIdx = b.cursor;
+                    Sound.blip();
+                    const eMon = b.enemyTeam[b.enemyIdx];
+                    const eMoveId = eMon.moves[Math.floor(Math.random() * eMon.moves.length)];
+                    const eMove = MOVES[eMoveId];
+                    const stab = eMon.type === eMove.type ? 1.2 : 1.0;
+                    const eff = getTypeMult(eMove.type, chosen.type);
+                    const variance = 0.9 + Math.random() * 0.2;
+                    const dmg = Math.max(1, Math.floor((((2 * eMon.level / 5 + 2) * eMove.power * (eMon.atk / chosen.def)) / 14 + 3) * stab * eff * variance));
+                    chosen.hp = Math.max(0, chosen.hp - dmg);
+                    b.animShakePlayer = 10;
+                    updateHUD();
+                    queueBattleMsg([
+                        `${prevMon.name}, come back! Go, ${chosen.name}!`,
+                        `${eMon.isEcho ? 'ECHO ' : ''}${eMon.name} used ${eMove.name}! (-${dmg} HP)`
+                    ], () => checkBattleOutcome());
+                }
+            }
             return;
         }
     }
 
     if (state.mode === 'overworld') {
-        if (['up', 'down', 'left', 'right'].includes(action)) startStep(action);
-        else if (action === 'a') interactFront();
-        else if (action === 'p') window.openPartyOverlay();
+        if (action === 'a') interactFront();
     }
 }
 
-window.addEventListener('keydown', (e) => {
+window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
-    const dirMap = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' };
-    if (dirMap[k]) {
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+
+    if (k === 'arrowup' || k === 'w') {
+        setDirHeld('up', true);
+        if (state.mode !== 'overworld') handleInput('up');
+    } else if (k === 'arrowdown' || k === 's') {
+        setDirHeld('down', true);
+        if (state.mode !== 'overworld') handleInput('down');
+    } else if (k === 'arrowleft' || k === 'a') {
+        setDirHeld('left', true);
+        if (state.mode !== 'overworld') handleInput('left');
+    } else if (k === 'arrowright' || k === 'd') {
+        setDirHeld('right', true);
+        if (state.mode !== 'overworld') handleInput('right');
+    } else if (k === ' ' || k === 'enter' || k === 'z') {
+        handleInput('a');
+    } else if (k === 'escape' || k === 'x' || k === 'backspace') {
+        handleInput('b');
+    } else if (k === 'p') {
+        window.openPartyOverlay();
+    }
+});
+
+window.addEventListener('keyup', e => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowup' || k === 'w') setDirHeld('up', false);
+    if (k === 'arrowdown' || k === 's') setDirHeld('down', false);
+    if (k === 'arrowleft' || k === 'a') setDirHeld('left', false);
+    if (k === 'arrowright' || k === 'd') setDirHeld('right', false);
+});
+
+window.addEventListener('blur', () => {
+    heldDirs.length = 0;
+});
+
+document.querySelectorAll('[data-dir]').forEach(btn => {
+    const dir = btn.getAttribute('data-dir');
+    const down = e => {
         e.preventDefault();
-        if (state.mode === 'overworld') setDirHeld(dirMap[k], true);
-        else handleInput(dirMap[k]);
+        btn.classList.add('pressed');
+        setDirHeld(dir, true);
+        if (state.mode !== 'overworld') handleInput(dir);
+    };
+    const up = e => {
+        if (e) e.preventDefault();
+        btn.classList.remove('pressed');
+        setDirHeld(dir, false);
+    };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointerleave', up);
+    btn.addEventListener('pointercancel', up);
+});
+
+document.querySelectorAll('[data-act]').forEach(btn => {
+    const act = btn.getAttribute('data-act');
+    const press = e => {
+        e.preventDefault();
+        btn.classList.add('pressed');
+        handleInput(act);
+    };
+    const release = () => btn.classList.remove('pressed');
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointerleave', release);
+    btn.addEventListener('pointercancel', release);
+});
+
+canvas.addEventListener('pointerdown', e => {
+    if (state.mode === 'dialogue') {
+        advanceDialogue();
         return;
     }
-    if ([' ', 'enter', 'z'].includes(k)) { e.preventDefault(); handleInput('a'); }
-    else if (['x', 'escape', 'backspace'].includes(k)) { e.preventDefault(); handleInput('b'); }
-    else if (k === 'p') { e.preventDefault(); handleInput('p'); }
-});
+    if (state.mode !== 'battle') return;
+    const b = state.battle;
+    if (b.phase === 'message') {
+        advanceBattleMsg();
+        return;
+    }
 
-window.addEventListener('keyup', (e) => {
-    const k = e.key.toLowerCase();
-    const dirMap = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' };
-    if (dirMap[k]) setDirHeld(dirMap[k], false);
-});
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * 480;
+    const cy = ((e.clientY - rect.top) / rect.height) * 320;
 
-document.querySelectorAll('[data-dir]').forEach(el => {
-    const act = el.getAttribute('data-dir');
-    const press = (e) => {
-        e.preventDefault();
-        el.classList.add('pressed');
-        if (state.mode === 'overworld') setDirHeld(act, true);
-        else handleInput(act);
-    };
-    const release = () => {
-        el.classList.remove('pressed');
-        setDirHeld(act, false);
-    };
-    el.addEventListener('touchstart', press, { passive: false });
-    el.addEventListener('mousedown', press);
-    el.addEventListener('touchend', release);
-    el.addEventListener('touchcancel', release);
-    el.addEventListener('mouseup', release);
-    el.addEventListener('mouseleave', release);
-});
-
-let holdAStartTimer = null;
-let holdAInterval = null;
-
-function stopHoldA() {
-    if (holdAStartTimer) { clearTimeout(holdAStartTimer); holdAStartTimer = null; }
-    if (holdAInterval) { clearInterval(holdAInterval); holdAInterval = null; }
-}
-
-document.querySelectorAll('[data-act]').forEach(el => {
-    const act = el.getAttribute('data-act');
-    const trigger = (e) => {
-        e.preventDefault();
-        el.classList.add('pressed');
-        handleInput(act);
-        if (act === 'a') {
-            stopHoldA();
-            holdAStartTimer = setTimeout(() => {
-                holdAInterval = setInterval(() => {
-                    if (state.mode === 'dialogue' || state.mode === 'battle') {
-                        handleInput('a');
-                    }
-                }, 130);
-            }, 260);
+    if (cy >= 214) {
+        if (b.phase === 'menu') {
+            const col = cx < 335 ? 0 : 1;
+            const row = cy < 262 ? 0 : 1;
+            b.cursor = row * 2 + col;
+            handleInput('a');
+        } else if (b.phase === 'moves') {
+            const col = cx < 240 ? 0 : 1;
+            const row = cy < 262 ? 0 : 1;
+            const idx = row * 2 + col;
+            if (idx < state.party[b.playerIdx].moves.length) {
+                b.cursor = idx;
+                handleInput('a');
+            }
+        } else if (b.phase === 'squad') {
+            const count = state.party.length;
+            const slotIdx = Math.min(count - 1, Math.max(0, Math.floor(((cx - 16) / 448) * count)));
+            b.cursor = slotIdx;
+            handleInput('a');
         }
-    };
-    const release = () => {
-        el.classList.remove('pressed');
-        if (act === 'a') stopHoldA();
-    };
-    el.addEventListener('touchstart', trigger, { passive: false });
-    el.addEventListener('mousedown', trigger);
-    el.addEventListener('touchend', release);
-    el.addEventListener('touchcancel', release);
-    el.addEventListener('mouseup', release);
-    el.addEventListener('mouseleave', release);
+    }
 });
 
-// ============================================================================
-// 9. INITIALIZE GAME ON WINDOW LOAD
-// ============================================================================
-window.onload = function() {
+// Boot the Game
+window.onload = function () {
     updateHUD();
     showStarterOverlay();
     requestAnimationFrame(gameLoop);
