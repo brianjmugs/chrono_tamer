@@ -1203,9 +1203,11 @@ function isGymDefeated(tier) {
 // ============================================================================
 // 4. UI & OVERLAYS (Starter Selection, Squad Menu, Shard Altar, Rebirth)
 // ============================================================================
+function fmtShards(n) { return String(Math.round(n * 10) / 10); }
+
 function updateHUD() {
     document.getElementById('hud-loop').textContent = state.loop;
-    document.getElementById('hud-shards').textContent = state.shards;
+    document.getElementById('hud-shards').textContent = fmtShards(state.shards);
 
     const towerBtn = document.getElementById('hud-tower-btn');
     if (towerBtn) {
@@ -1642,7 +1644,7 @@ window.openTowerOverlay = function() {
             <div class="font-pixel text-[9px] text-purple-300 mb-1">ENDGAME ROGUELITE GAUNTLET</div>
             <h3 class="font-pixel text-xs sm:text-sm text-white mb-2">CLIMB THE ETERNAL SPIRE</h3>
             <p class="text-[10px] sm:text-[11px] text-slate-300 leading-relaxed mb-3">
-                Face endless floors of scaling elite guardians where HP carries over between floors. Draft <span class="text-amber-300 font-bold">stackable Relics</span> after every floor and farm <span class="text-purple-300 font-bold">💎 Chrono Shards</span>!
+                Face endless floors of scaling elite guardians where HP carries over between floors. Draft <span class="text-amber-300 font-bold">stackable Relics</span> after every boss (every 10 floors) and farm <span class="text-purple-300 font-bold">💎 Chrono Shards</span>!
             </p>
 
             <div class="grid grid-cols-3 gap-2 bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 mb-3 text-[9px]">
@@ -1703,15 +1705,17 @@ function launchTowerFloor(floor) {
     state.tower.floor = floor;
     updateHUD();
 
-    const isSovereignFloor = floor % 5 === 0;
+    const isSovereignFloor = floor % 10 === 0; // Boss every 10 floors
     const wildList = Object.values(SPECIES).filter(s => !s.isStarter);
     const pLevel = state.party[0] ? state.party[0].level : 5;
-    const baseEnemyLevel = pLevel + floor * 2;
-    const towerMult = 1 + (floor - 1) * 0.06 + (isSovereignFloor ? 0.15 : 0);
-    const towerStage = Math.min(10, 1 + Math.floor(floor / 2));
+    const baseEnemyLevel = floor; // Floor 1 = Lv.1, Floor 2 = Lv.2, ...
+    const towerMult = 1 + (floor - 1) * 0.06; // regular creature stat multiplier
+    const bossMult = towerMult * 1.25;         // boss has +25% stats over a regular creature
+    const towerStage = Math.min(10, floor); // Floor 1 = Stage 1, Floor 2 = Stage 2, ... caps at Stage 10
 
     const enemyCount = isSovereignFloor ? (floor >= 10 ? 3 : 2) : (floor >= 4 ? 2 : 1);
     const enemyTeam = [];
+    const usedSpecies = new Set();
 
     for (let i = 0; i < enemyCount; i++) {
         const isFinalEnemy = i === enemyCount - 1;
@@ -1719,16 +1723,21 @@ function launchTowerFloor(floor) {
             enemyTeam.push(createCreature(
                 state.echoBoss.speciesId,
                 baseEnemyLevel + 3,
-                Math.max(state.echoBoss.legacyMult, towerMult),
+                Math.max(state.echoBoss.legacyMult, towerMult) * 1.25,
                 state.echoBoss.moves,
                 true,
                 10
             ));
         } else {
-            const sp = wildList[(floor * 3 + i * 7) % wildList.length];
+            // Random species each time (no repeats within the same floor)
+            const freshPool = wildList.filter(w => !usedSpecies.has(w.id));
+            const pool = freshPool.length ? freshPool : wildList;
+            const sp = pool[Math.floor(Math.random() * pool.length)];
+            usedSpecies.add(sp.id);
             const lvl = baseEnemyLevel + (isSovereignFloor && isFinalEnemy ? 2 : i);
-            const stg = Math.min(10, towerStage + (isFinalEnemy ? 1 : 0));
-            enemyTeam.push(createCreature(sp.id, lvl, towerMult, null, isSovereignFloor && isFinalEnemy, stg));
+            const stg = towerStage;
+            const isBossUnit = isSovereignFloor && isFinalEnemy;
+            enemyTeam.push(createCreature(sp.id, lvl, isBossUnit ? bossMult : towerMult, null, isBossUnit, stg));
         }
     }
 
@@ -1777,7 +1786,7 @@ function openTowerRelicDraftOverlay() {
             </div>
             <div class="flex items-center gap-1.5">
                 <span class="px-2 py-1 rounded bg-purple-950 border border-purple-500/50 text-[10px] font-bold text-purple-200">
-                    Run Bank: +${state.tower.shardsEarned} 💎
+                    Run Bank: +${fmtShards(state.tower.shardsEarned)} 💎
                 </span>
                 <button onclick="cashOutInfinityTower()" class="px-2.5 py-1 rounded bg-rose-800 hover:bg-rose-700 border border-rose-400/60 font-pixel text-[8px] sm:text-[9px] text-white">
                     CASH OUT & EXIT
@@ -1848,8 +1857,8 @@ window.cashOutInfinityTower = function() {
     if (clearedFloor > state.tower.bestFloor) {
         state.tower.bestFloor = clearedFloor;
     }
-    const bankedShards = state.tower.shardsEarned;
-    state.shards += bankedShards;
+    const bankedShards = Math.round(state.tower.shardsEarned * 10) / 10;
+    state.shards = Math.round((state.shards + bankedShards) * 10) / 10;
 
     state.party.forEach(mon => {
         if (mon.baseTowerMaxHp) {
@@ -1870,7 +1879,7 @@ window.cashOutInfinityTower = function() {
     Sound.heal();
     showDialogue([
         `🗼 You cashed out of The Infinity Tower after clearing Floor ${clearedFloor}!`,
-        `💎 Banked +${bankedShards} Chrono Shards! (Best Record: Floor ${state.tower.bestFloor}).`
+        `💎 Banked +${fmtShards(bankedShards)} Chrono Shards! (Best Record: Floor ${state.tower.bestFloor}).`
     ]);
 };
 
@@ -1943,7 +1952,7 @@ window.openShardShopOverlay = function(monIdx = 0, slotIdx = 0) {
         <div class="flex items-center justify-between border-b border-slate-800 pb-2">
             <div class="flex items-center gap-2">
                 <h2 class="font-pixel text-[10px] sm:text-xs text-purple-300">CHRONO SHARD ALTAR</h2>
-                <span class="px-2 py-0.5 rounded bg-purple-950 border border-purple-500/50 text-[10px] font-bold text-purple-200">💎 ${state.shards} Shards</span>
+                <span class="px-2 py-0.5 rounded bg-purple-950 border border-purple-500/50 text-[10px] font-bold text-purple-200">💎 ${fmtShards(state.shards)} Shards</span>
             </div>
             <button onclick="closeOverlay()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 font-pixel text-[9px] text-white">CLOSE [X]</button>
         </div>
@@ -2702,8 +2711,8 @@ function checkBattleOutcome() {
         } else if (b.isTower) {
             const fl = b.towerFloor;
             const harvestBonus = getTowerRelicStacks('harvest');
-            const shardReward = 1 + Math.floor(fl / 3) + (b.isSovereignFloor ? 5 : 0) + harvestBonus;
-            state.tower.shardsEarned += shardReward;
+            const shardReward = 0.2 + (b.isSovereignFloor ? 5 : 0) + harvestBonus;
+            state.tower.shardsEarned = Math.round((state.tower.shardsEarned + shardReward) * 10) / 10;
             if (fl > state.tower.bestFloor) state.tower.bestFloor = fl;
 
             if (b.isSovereignFloor && pMon.hp > 0 && pMon.hp < pMon.maxHp) {
@@ -2713,10 +2722,14 @@ function checkBattleOutcome() {
             }
 
             updateHUD();
-            msgs.push(`🗼 FLOOR ${fl} CLEARED! Added +${shardReward} 💎 to Run Bank!`);
+            msgs.push(`🗼 FLOOR ${fl} CLEARED! Added +${fmtShards(shardReward)} 💎 to Run Bank!`);
             queueBattleMsg(msgs, () => {
                 state.battle = null;
-                openTowerRelicDraftOverlay();
+                if (b.isSovereignFloor) {
+                    openTowerRelicDraftOverlay(); // relic draft only after a boss (every 10 floors)
+                } else {
+                    launchTowerFloor(fl + 1);
+                }
             });
         } else if (b.isGym) {
             state[`gym${b.gymTier}Defeated`] = true;
@@ -3180,6 +3193,11 @@ function drawBattle() {
         ctx.fillStyle = '#fde047';
         ctx.font = 'bold 10px Inter, sans-serif';
         ctx.fillText(`🗼 TOWER FL.${b.towerFloor} ${relicIcons ? `• ${relicIcons}` : ''}`, 256, 30);
+        ctx.save();
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#d8b4fe';
+        ctx.fillText(`💎 ${fmtShards(state.tower.shardsEarned)}`, 460, 30);
+        ctx.restore();
     }
 
     // Player Status Box
