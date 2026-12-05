@@ -127,9 +127,6 @@
             <button onclick="openShardShopOverlay()" class="bg-purple-950/90 hover:bg-purple-900 border border-purple-500/50 px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-bold text-purple-200 transition" title="Chrono Shard Upgrades">
                 💎 <span id="hud-shards">0</span>
             </button>
-            <div class="bg-slate-900 border border-cyan-500/40 px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-bold text-cyan-300">
-                🔮 <span id="hud-orbs">5</span>
-            </div>
             <button id="btn-mute" onclick="toggleAudio()" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 px-2 py-0.5 rounded-lg text-xs" title="Toggle Sound">
                 🔊
             </button>
@@ -984,7 +981,7 @@ const NPCS = [
 ];
 
 const SIGNS = {
-    '15,70': () => [`CHRONO SANCTUARY: Step on the green Healing Pad to restore HP & Orbs, or inspect the purple Chrono Altar (south-west) to spend Chrono Shards!`],
+    '15,70': () => [`CHRONO SANCTUARY: Step on the green Healing Pad to restore HP, or inspect the purple Chrono Altar (south-west) to spend Chrono Shards!`],
     '8,65':  () => [`NORTH: SHIFTING ROUTE 1 (Lv.1-5 Wilds) — Verdant Meadow leading to the First Shifting Gym!`],
     '8,55':  () => [`FIRST SHIFTING GYM: Leader Kai awaits inside with a Lv.8-12 squad!`],
     '8,39':  () => [`NORTH: SHIFTING ROUTE 2 (Lv.10-15 Wilds) — Scorched Magma Rift leading to the Apex Chrono Gym (Lv.18-22)!`],
@@ -1004,7 +1001,6 @@ const state = {
         spdPct: 0,
         xpPct: 0
     },
-    orbs: 5,
     party: [],
     echoBoss: null,
     gym1Defeated: false,
@@ -1040,11 +1036,7 @@ function getGymType() {
 }
 
 function getMaxPartySize() {
-    return 4;
-}
-
-function getBaseOrbs() {
-    return 5;
+    return 1;
 }
 
 function isGymDefeated(tier) {
@@ -1060,7 +1052,6 @@ function isGymDefeated(tier) {
 function updateHUD() {
     document.getElementById('hud-loop').textContent = state.loop;
     document.getElementById('hud-shards').textContent = state.shards;
-    document.getElementById('hud-orbs').textContent = state.orbs;
 
     const gType = getGymType();
     const gInfo = TYPES[gType];
@@ -1144,7 +1135,7 @@ function showStarterOverlay() {
         </div>
 
         <div class="text-center text-[10px] text-slate-400">
-            Wild routes & Gyms feature <span class="text-indigo-300 font-bold">19 distinct beast species</span> you can battle & capture!
+            Battle wild beasts to train Grovebear and conquer all <span class="text-indigo-300 font-bold">10 warrior evolution stages</span>!
         </div>
     `;
 }
@@ -1275,41 +1266,48 @@ function openRebirthOverlay() {
     const modal = document.getElementById('overlay-modal');
     modal.classList.remove('hidden');
 
-    modal.innerHTML = `
-        <div class="text-center">
-            <div class="font-pixel text-[10px] text-purple-400 mb-1">GYM DEFEATED • TIME RIFT OPENED!</div>
-            <h2 class="font-pixel text-xs sm:text-sm text-amber-300">CHOOSE 1 CREATURE TO EVOLVE & SPIN LEGACY RNG</h2>
-            <p class="text-[10px] sm:text-[11px] text-slate-300 mt-1">
-                Your chosen partner resets to <span class="text-white font-bold">Lv.5</span>, evolves to its next stage, and <span class="text-amber-300 font-bold">rolls a 1%–5% slot bonus</span> onto its legacy multiplier!
-                <br><span class="text-purple-300">Warning:</span> Its current form becomes the <span class="font-bold">Time-Rift Echo Boss</span> in Loop #${state.loop + 1}!
-            </p>
-        </div>
+    const mon = state.party[0];
+    if (!mon) return;
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 my-2">
-            ${state.party.map((mon, idx) => {
-                const minBonus = Math.round(((mon.legacyMult * 1.01) - 1) * 100);
-                const maxBonus = Math.round(((mon.legacyMult * 1.05) - 1) * 100);
-                const curStage = mon.loopStage || 1;
-                const nextStage = Math.min(10, curStage + 1);
-                const nextName = getEvolutionName(mon.speciesId, nextStage);
-                const nextTitle = STAGE_TITLES[nextStage - 1];
-                const t = TYPES[mon.type];
-                return `
-                    <button onclick="spinRebirthSlot(${idx})" class="bg-slate-900 hover:bg-purple-950/70 border-2 border-slate-700 hover:border-amber-400 rounded-xl p-2.5 flex flex-col items-center text-center transition">
-                        <div class="flex items-center gap-1.5 mb-1">
-                            <img src="${getCreatureCanvas(mon.speciesId, false, curStage).toDataURL()}" class="w-12 h-12 bg-slate-950 rounded p-1 border border-slate-800 opacity-80 object-contain" style="image-rendering: pixelated;">
-                            <span class="text-amber-400 font-bold text-xs">➔</span>
-                            <img src="${getCreatureCanvas(mon.speciesId, false, nextStage).toDataURL()}" class="w-16 h-16 bg-slate-950 rounded p-1 border border-amber-400/50 object-contain" style="image-rendering: pixelated;">
-                        </div>
-                        <div class="font-pixel text-[9px] text-white">${nextName.toUpperCase()}</div>
-                        <div class="text-[9px] font-bold text-indigo-300 mt-0.5">Stage ${curStage} → ${nextStage}/10 (${nextTitle})</div>
-                        <div class="text-[9px] text-slate-400">Peak Lv.${mon.level} • ${t.icon} ${mon.type}</div>
-                        <div class="mt-1 px-2 py-0.5 rounded bg-amber-950 border border-amber-500/50 text-[9px] font-bold text-amber-300">
-                            🎰 Roll +1% to +5% (Total +${minBonus}% to +${maxBonus}%)
-                        </div>
-                    </button>
-                `;
-            }).join('')}
+    const minBonus = Math.round(((mon.legacyMult * 1.01) - 1) * 100);
+    const maxBonus = Math.round(((mon.legacyMult * 1.05) - 1) * 100);
+    const curStage = mon.loopStage || 1;
+    const nextStage = Math.min(10, curStage + 1);
+    const nextName = getEvolutionName(mon.speciesId, nextStage);
+    const nextTitle = STAGE_TITLES[nextStage - 1];
+    const t = TYPES[mon.type];
+
+    modal.innerHTML = `
+        <div class="flex flex-col items-center justify-between h-full text-center py-1">
+            <div>
+                <div class="font-pixel text-[9px] sm:text-[10px] text-purple-400 mb-1">GYM DEFEATED • TIME RIFT OPENED!</div>
+                <h2 class="font-pixel text-xs sm:text-sm text-amber-300">EVOLVE ${mon.name.toUpperCase()}</h2>
+                <p class="text-[10px] sm:text-[11px] text-slate-300 mt-1 max-w-md mx-auto">
+                    Resets to <span class="text-white font-bold">Lv.5</span>, evolves to <span class="text-emerald-300 font-bold">${nextName}</span>, and rolls <span class="text-amber-300 font-bold">+1%–5%</span> legacy stats (+${minBonus}% to +${maxBonus}%).
+                </p>
+            </div>
+
+            <div class="my-auto flex flex-col items-center justify-center w-full max-w-md">
+                <div class="flex items-center justify-center gap-4 sm:gap-6 mb-3">
+                    <div class="flex flex-col items-center">
+                        <img src="${getCreatureCanvas(mon.speciesId, false, curStage).toDataURL()}" class="w-16 h-16 sm:w-20 sm:h-20 bg-slate-950 rounded-xl p-1.5 border border-slate-700 opacity-85 object-contain" style="image-rendering: pixelated;">
+                        <span class="text-[9px] font-bold text-slate-400 mt-1">Stage ${curStage}</span>
+                    </div>
+                    <span class="text-amber-400 font-bold text-2xl sm:text-3xl">➔</span>
+                    <div class="flex flex-col items-center">
+                        <img src="${getCreatureCanvas(mon.speciesId, false, nextStage).toDataURL()}" class="w-20 h-20 sm:w-24 sm:h-24 bg-slate-950 rounded-xl p-1.5 border-2 border-amber-400/70 shadow-lg object-contain" style="image-rendering: pixelated;">
+                        <span class="text-[9px] font-bold text-amber-300 mt-1">Stage ${nextStage}/10 • ${nextTitle}</span>
+                    </div>
+                </div>
+
+                <button onclick="spinRebirthSlot(0)" class="w-full py-4 sm:py-5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 border-4 border-amber-200 shadow-[0_0_28px_rgba(251,191,36,0.45)] font-pixel text-sm sm:text-base text-slate-950 tracking-wider transition transform hover:scale-[1.02] active:scale-[0.99]">
+                    ✨ EVOLVE & SPIN LEGACY ✨
+                </button>
+            </div>
+
+            <div class="text-[9px] sm:text-[10px] text-purple-300">
+                ${t.icon} Peak Lv.${mon.level} ${mon.name} becomes the <span class="font-bold">Time-Rift Echo Boss</span> in Loop #${state.loop + 1}!
+            </div>
         </div>
     `;
 }
@@ -1384,7 +1382,6 @@ window.triggerTimeReset = function(chosenIdx, rolledPct = null) {
     const prevGymType = state.currentGymType;
     state.loop += 1;
     rollNewGymType(prevGymType);
-    state.orbs = getBaseOrbs();
     state.gym1Defeated = false;
     state.gym2Defeated = false;
     state.gym3Defeated = false;
@@ -1674,10 +1671,9 @@ function onStepLanded(nx, ny) {
 
     if (tile === 4) {
         state.party.forEach(m => m.hp = m.maxHp);
-        state.orbs = Math.max(state.orbs, getBaseOrbs());
         updateHUD();
         Sound.heal();
-        showDialogue(['The Chrono Shrine restored your squad to full health & refilled your Chrono Orbs!']);
+        showDialogue(['The Chrono Shrine restored your partner to full health!']);
         return;
     }
 
@@ -1960,58 +1956,47 @@ function executePlayerMove(moveIdx) {
     queueBattleMsg(msgs, () => checkBattleOutcome());
 }
 
-function getCatchChance(eMon) {
-    if (!eMon) return 0;
-    const hpRatio = eMon.hp / eMon.maxHp;
-    return Math.min(0.95, (1 - hpRatio * 0.72) * 0.92 + 0.12);
-}
-
-function attemptCapture() {
+function attemptHealChance() {
     const b = state.battle;
-    if (b.isGym) {
-        Sound.bump();
-        queueBattleMsg([`You can't throw Chrono Orbs during a Gym Battle!`]);
-        return;
-    }
-    if (state.orbs <= 0) {
-        Sound.bump();
-        queueBattleMsg([`You're out of Chrono Orbs! Visit the green shrine in town to refill.`]);
-        return;
-    }
-    if (state.party.length >= getMaxPartySize()) {
-        Sound.bump();
-        queueBattleMsg([`Your squad is full (${getMaxPartySize()}/${getMaxPartySize()})!`]);
-        return;
-    }
-
-    state.orbs -= 1;
-    updateHUD();
-    Sound.catchOrb();
-
+    const pMon = state.party[b.playerIdx];
     const eMon = b.enemyTeam[b.enemyIdx];
-    const catchChance = getCatchChance(eMon);
 
-    if (Math.random() < catchChance) {
-        state.party.push(eMon);
-        updateHUD();
-        queueBattleMsg([
-            `You threw a Chrono Orb...`,
-            `GOTCHA! ${eMon.name} joined your squad!`
-        ], () => {
-            state.battle = null;
-            state.mode = 'overworld';
-        });
-    } else {
-        const eMove = MOVES[eMon.moves[0]];
-        const pMon = state.party[b.playerIdx];
-        const dmg = Math.max(1, Math.floor(((2 * eMon.level / 5 + 2) * eMove.power * (eMon.atk / pMon.def)) / 15 + 2));
-        pMon.hp = Math.max(0, pMon.hp - dmg);
-        updateHUD();
-        queueBattleMsg([
-            `You threw a Chrono Orb...`,
-            `Aargh! ${eMon.name} broke free and struck back for ${dmg} dmg!`
-        ], () => checkBattleOutcome());
+    if (pMon.hp >= pMon.maxHp) {
+        Sound.bump();
+        queueBattleMsg([`${pMon.name} is already at full HP!`]);
+        return;
     }
+
+    // Roll a random heal percentage between 10% and 40% of Max HP
+    const healPct = Math.floor(Math.random() * 31) + 10;
+    const rawHeal = Math.max(2, Math.round(pMon.maxHp * (healPct / 100)));
+    const actualHeal = Math.min(pMon.maxHp - pMon.hp, rawHeal);
+    pMon.hp += actualHeal;
+    Sound.heal();
+
+    const msgs = [
+        `${pMon.name} channeled Chrono Recovery (${healPct}% roll) and restored +${actualHeal} HP!`
+    ];
+
+    // Enemy still gets its turn to attack after you heal
+    const eMoveId = eMon.moves[Math.floor(Math.random() * eMon.moves.length)];
+    const eMove = MOVES[eMoveId];
+    const stab = eMon.type === eMove.type ? 1.2 : 1.0;
+    const eff = getTypeMult(eMove.type, pMon.type);
+    const variance = 0.9 + Math.random() * 0.2;
+    const rawDmg = (((2 * eMon.level / 5 + 2) * eMove.power * (eMon.atk / pMon.def)) / 14 + 3) * stab * eff * variance;
+    const dmg = Math.max(1, Math.floor(rawDmg));
+
+    pMon.hp = Math.max(0, pMon.hp - dmg);
+    Sound.hit(eff > 1);
+    b.animShakePlayer = 10;
+
+    msgs.push(`${eMon.isEcho ? 'ECHO ' : ''}${eMon.name} used ${eMove.name}! (-${dmg} HP)`);
+    if (eff > 1) msgs.push(`It's super effective!`);
+    else if (eff < 1) msgs.push(`It's not very effective...`);
+
+    updateHUD();
+    queueBattleMsg(msgs, () => checkBattleOutcome());
 }
 
 function switchBattleCreature() {
@@ -2172,9 +2157,8 @@ function checkBattleOutcome() {
             b.playerIdx = nextHealthy;
             queueBattleMsg([`${pMon.name} fainted! Go, ${state.party[nextHealthy].name}!`]);
         } else {
-            queueBattleMsg([`Your squad is out of energy! Warping back to Chrono Sanctuary...`], () => {
+            queueBattleMsg([`Your partner is out of energy! Warping back to Chrono Sanctuary...`], () => {
                 state.party.forEach(m => m.hp = m.maxHp);
-                state.orbs = Math.max(state.orbs, getBaseOrbs());
                 state.player = {
                     x: 9, y: 71, renderX: 9, renderY: 71, fromX: 9, fromY: 71,
                     moving: false, moveProgress: 0, dir: 'up', step: 0
@@ -2701,16 +2685,14 @@ function drawBattle() {
         ctx.font = 'bold 13px Inter, sans-serif';
         ctx.fillText(`What will ${pMon.name} do?`, 22, 244);
 
-        const catchPct = Math.round(getCatchChance(eMon) * 100);
-        const catchLabel = b.isGym ? '🔮 CATCH (N/A)' : `🔮 CATCH (${catchPct}%)`;
-        const opts = ['⚔️ FIGHT', catchLabel, '🔄 SQUAD', '🏃 RUN'];
+        const opts = ['⚔️ FIGHT', '💚 HEAL 10-40%', '🔄 SQUAD', '🏃 RUN'];
         opts.forEach((label, i) => {
-            const ox = 232 + (i % 2) * 104;
+            const ox = 224 + (i % 2) * 116;
             const oy = 244 + Math.floor(i / 2) * 34;
             const selected = b.cursor === i;
             ctx.fillStyle = selected ? '#fbbf24' : '#f8fafc';
-            ctx.font = selected ? 'bold 12px Inter, sans-serif' : '600 12px Inter, sans-serif';
-            ctx.fillText(`${selected ? '▶ ' : '   '}${label}`, ox, oy);
+            ctx.font = selected ? 'bold 11px Inter, sans-serif' : '600 11px Inter, sans-serif';
+            ctx.fillText(`${selected ? '▶ ' : '  '}${label}`, ox, oy);
         });
     } else if (b.phase === 'moves') {
         pMon.moves.forEach((mId, i) => {
@@ -2857,7 +2839,7 @@ function handleInput(action) {
                     b.phase = 'moves';
                     b.cursor = Math.min(pMon.lastMoveIdx || 0, pMon.moves.length - 1);
                 }
-                else if (b.cursor === 1) attemptCapture();
+                else if (b.cursor === 1) attemptHealChance();
                 else if (b.cursor === 2) switchBattleCreature();
                 else if (b.cursor === 3) attemptRun();
             }
