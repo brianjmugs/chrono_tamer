@@ -821,22 +821,25 @@ function createCreature(speciesId, level, legacyMult = 1.0, customMoves = null, 
 // ============================================================================
 const TILE_SIZE = 24;
 const MAP_W = 20;
-const MAP_H = 78;
+const MAP_H = 174;
 
 const GYM_ROTATION = ['Fire', 'Water', 'Grass', 'Electric', 'Ice', 'Earth', 'Shadow', 'Normal'];
 
-// 0: Meadow/Zone Ground, 1: Boundary/Tree/Crystal, 2: Path, 3: Tall Grass, 4: Healing Pad,
-// 5: Gym Wall, 6: Gym Floor, 7: Pond, 8: Wooden Sign, 9: Loop 2 Gate, 10: Loop 3 Gate, 11: Shard Altar, 12: Loop 4 Gate
+// 0: Zone Ground, 1: Boundary/Tree/Crystal, 2: Path, 3: Tall Grass, 4: Healing Pad,
+// 5: Gym Wall, 6: Gym Floor, 7: Pond, 8: Sign, 11: Shard Altar,
+// 9: Loop 2 Gate, 10: Loop 3 Gate, 12: Loop 4 Gate, 13: Loop 5 Gate, 14: Loop 6 Gate,
+// 15: Loop 7 Gate, 16: Loop 8 Gate, 17: Loop 9 Gate, 18: Loop 10 Gate
 const WORLD_MAP = [
-    [1,1,1,1,1,1,1,5,5,5,5,5,5,1,1,1,1,1,1,1], // 0  Chrono Nexus Citadel (Gym 4)
+    // --- ZONE 10: ETERNITY THRONE (Gym 10: Lv.98-102) ---
+    [1,1,1,1,1,1,1,5,5,5,5,5,5,1,1,1,1,1,1,1], // 0
     [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1], // 1
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 2  Chrono Archon Zed (9,2)
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 2  Eternal Architect Kael (9,2)
     [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 3
     [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 4
     [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1], // 5
     [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1], // 6
-    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 7  Route 4 Sign (8,7)
-    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 8  Route 4: Chrono Void (Lv.30-35)
+    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 7  Route 10 Sign (8,7)
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 8  Route 10: Infinity Horizon (Lv.90-95)
     [1,3,3,3,3,3,3,2,2,3,3,2,2,3,3,3,3,3,3,1], // 9
     [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 10
     [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 11
@@ -844,15 +847,16 @@ const WORLD_MAP = [
     [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 13
     [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 14
     [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1], // 15
-    [1,1,1,1,1,1,1,5,5,12,12,5,5,1,1,1,1,1,1,1], // 16 Omega Sanctum + Loop 4 Void Gate (9..10,16)
+    // --- ZONE 9: GENESIS SPIRE (Gym 9: Lv.88-92) + Loop 10 Gate ---
+    [1,1,1,1,1,1,1,5,5,18,18,5,5,1,1,1,1,1,1,1], // 16
     [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1], // 17
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 18 Omega Sovereign Nyx (8,18)
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 18 Genesis Paragon Orin (8,18)
     [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 19
     [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 20
     [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1], // 21
     [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1], // 22
-    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 23 Route 3 Sign (8,23)
-    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 24 Route 3: Astral Crystal Basin (Lv.20-25)
+    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 23 Route 9 Sign (8,23)
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 24 Route 9: Primordial Core (Lv.80-85)
     [1,3,3,3,3,3,3,2,2,3,3,2,2,3,3,3,3,3,3,1], // 25
     [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 26
     [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 27
@@ -860,15 +864,16 @@ const WORLD_MAP = [
     [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 29
     [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 30
     [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1], // 31
-    [1,1,1,1,1,1,1,5,5,10,10,5,5,1,1,1,1,1,1,1], // 32 Apex Gym + Loop 3 Astral Gate (9..10,32)
+    // --- ZONE 8: ECLIPSE BASTION (Gym 8: Lv.78-82) + Loop 9 Gate ---
+    [1,1,1,1,1,1,1,5,5,17,17,5,5,1,1,1,1,1,1,1], // 32
     [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1], // 33
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 34 Apex Warden Vex (8,34)
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 34 Eclipse Herald Vesper (8,34)
     [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 35
     [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 36
     [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1], // 37
     [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1], // 38
-    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 39 Route 2 Sign (8,39)
-    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 40 Route 2: Scorched Magma Rift (Lv.10-15)
+    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 39 Route 8 Sign (8,39)
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 40 Route 8: Umbral Abyss (Lv.70-75)
     [1,3,3,3,3,3,3,2,2,3,3,2,2,3,3,3,3,3,3,1], // 41
     [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 42
     [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 43
@@ -876,117 +881,255 @@ const WORLD_MAP = [
     [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 45
     [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 46
     [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1], // 47
-    [1,1,1,1,1,1,1,5,5,9,9,5,5,1,1,1,1,1,1,1], // 48 First Gym + Loop 2 Gate (9..10,48)
+    // --- ZONE 7: STARLIGHT TEMPLE (Gym 7: Lv.68-72) + Loop 8 Gate ---
+    [1,1,1,1,1,1,1,5,5,16,16,5,5,1,1,1,1,1,1,1], // 48
     [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1], // 49
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 50 Gym Leader Kai (8,50)
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 50 Starlight Oracle Astra (8,50)
     [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 51
     [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 52
     [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1], // 53
     [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1], // 54
-    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 55 Gym 1 Sign (8,55)
-    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 56 Route 1: Verdant Meadow (Lv.1-5)
-    [1,3,3,3,3,3,3,2,2,0,0,2,2,3,3,3,3,3,3,1], // 57
+    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 55 Route 7 Sign (8,55)
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 56 Route 7: Celestial Nebula (Lv.60-65)
+    [1,3,3,3,3,3,3,2,2,3,3,2,2,3,3,3,3,3,3,1], // 57
     [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 58
     [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 59
     [1,3,3,3,3,2,3,3,3,3,3,3,3,3,2,3,3,3,3,1], // 60
     [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 61
     [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 62
-    [1,3,3,3,3,3,3,2,2,2,2,2,2,3,3,3,3,3,3,1], // 63
-    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1], // 64
-    [1,1,1,0,0,0,0,0,8,2,2,0,0,0,0,0,0,1,1,1], // 65 Town Gate
-    [1,0,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,1], // 66
-    [1,0,7,7,7,0,0,2,2,2,2,2,2,0,0,4,4,0,0,1], // 67 Healing Shrine (15..16, 67..68)
-    [1,0,7,7,7,0,0,2,2,2,2,2,2,0,0,4,4,0,0,1], // 68
-    [1,0,7,7,7,0,0,2,2,2,2,2,2,0,0,0,0,0,0,1], // 69
-    [1,0,0,0,0,0,0,2,2,2,2,2,2,0,0,8,0,0,0,1], // 70 Sanctuary Sign (15,70)
-    [1,0,0,0,0,0,0,2,2,2,2,2,2,0,11,0,0,0,0,1], // 71 Player Spawn (9,71) & Shard Altar (14,71)
-    [1,0,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,1], // 72
-    [1,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,1], // 73
-    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1], // 74
-    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1], // 75
-    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1], // 76
-    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]  // 77
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1], // 63
+    // --- ZONE 6: TEMPEST KEEP (Gym 6: Lv.58-62) + Loop 7 Gate ---
+    [1,1,1,1,1,1,1,5,5,15,15,5,5,1,1,1,1,1,1,1], // 64
+    [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1], // 65
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 66 Tempest Lord Thorne (8,66)
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 67
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 68
+    [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1], // 69
+    [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1], // 70
+    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 71 Route 6 Sign (8,71)
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 72 Route 6: Thunder Spire (Lv.50-55)
+    [1,3,3,3,3,3,3,2,2,3,3,2,2,3,3,3,3,3,3,1], // 73
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 74
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 75
+    [1,3,3,3,3,2,3,3,3,3,3,3,3,3,2,3,3,3,3,1], // 76
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 77
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 78
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1], // 79
+    // --- ZONE 5: GLACIER FORTRESS (Gym 5: Lv.48-52) + Loop 6 Gate ---
+    [1,1,1,1,1,1,1,5,5,14,14,5,5,1,1,1,1,1,1,1], // 80
+    [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1], // 81
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 82 Glacier Matriarch Freya (8,82)
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 83
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 84
+    [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1], // 85
+    [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1], // 86
+    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 87 Route 5 Sign (8,87)
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 88 Route 5: Permafrost Tundra (Lv.40-45)
+    [1,3,3,3,3,3,3,2,2,3,3,2,2,3,3,3,3,3,3,1], // 89
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 90
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 91
+    [1,3,3,3,3,2,3,3,3,3,3,3,3,3,2,3,3,3,3,1], // 92
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 93
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 94
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1], // 95
+    // --- ZONE 4: CHRONO NEXUS CITADEL (Gym 4: Lv.38-42) + Loop 5 Gate ---
+    [1,1,1,1,1,1,1,5,5,13,13,5,5,1,1,1,1,1,1,1], // 96
+    [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1], // 97
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 98 Chrono Archon Zed (8,98)
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 99
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 100
+    [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1], // 101
+    [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1], // 102
+    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 103 Route 4 Sign (8,103)
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 104 Route 4: Chrono Void (Lv.30-35)
+    [1,3,3,3,3,3,3,2,2,3,3,2,2,3,3,3,3,3,3,1], // 105
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 106
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 107
+    [1,3,3,3,3,2,3,3,3,3,3,3,3,3,2,3,3,3,3,1], // 108
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 109
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 110
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1], // 111
+    // --- ZONE 3: OMEGA SANCTUM (Gym 3: Lv.28-32) + Loop 4 Gate ---
+    [1,1,1,1,1,1,1,5,5,12,12,5,5,1,1,1,1,1,1,1], // 112
+    [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1], // 113
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 114 Omega Sovereign Nyx (8,114)
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 115
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 116
+    [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1], // 117
+    [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1], // 118
+    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 119 Route 3 Sign (8,119)
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 120 Route 3: Astral Crystal Basin (Lv.20-25)
+    [1,3,3,3,3,3,3,2,2,3,3,2,2,3,3,3,3,3,3,1], // 121
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 122
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 123
+    [1,3,3,3,3,2,3,3,3,3,3,3,3,3,2,3,3,3,3,1], // 124
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 125
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 126
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1], // 127
+    // --- ZONE 2: APEX GYM (Gym 2: Lv.18-22) + Loop 3 Gate ---
+    [1,1,1,1,1,1,1,5,5,10,10,5,5,1,1,1,1,1,1,1], // 128
+    [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1], // 129
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 130 Apex Warden Vex (8,130)
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 131
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 132
+    [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1], // 133
+    [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1], // 134
+    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 135 Route 2 Sign (8,135)
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 136 Route 2: Scorched Magma Rift (Lv.10-15)
+    [1,3,3,3,3,3,3,2,2,3,3,2,2,3,3,3,3,3,3,1], // 137
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 138
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 139
+    [1,3,3,3,3,2,3,3,3,3,3,3,3,3,2,3,3,3,3,1], // 140
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 141
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 142
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1], // 143
+    // --- ZONE 1: FIRST SHIFTING GYM (Gym 1: Lv.8-12) + Loop 2 Gate ---
+    [1,1,1,1,1,1,1,5,5,9,9,5,5,1,1,1,1,1,1,1], // 144
+    [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1], // 145
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 146 Gym Leader Kai (8,146)
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 147
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 148
+    [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1], // 149
+    [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1], // 150
+    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 151 Gym 1 Sign (8,151)
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 152 Route 1: Verdant Meadow (Lv.1-5)
+    [1,3,3,3,3,3,3,2,2,0,0,2,2,3,3,3,3,3,3,1], // 153
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 154
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 155
+    [1,3,3,3,3,2,3,3,3,3,3,3,3,3,2,3,3,3,3,1], // 156
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 157
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 158
+    [1,3,3,3,3,3,3,2,2,2,2,2,2,3,3,3,3,3,3,1], // 159
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1], // 160
+    // --- TOWN: CHRONO SANCTUARY ---
+    [1,1,1,0,0,0,0,0,8,2,2,0,0,0,0,0,0,1,1,1], // 161 Town Gate (8,161)
+    [1,0,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,1], // 162
+    [1,0,7,7,7,0,0,2,2,2,2,2,2,0,0,4,4,0,0,1], // 163 Healing Shrine (15..16, 163..164)
+    [1,0,7,7,7,0,0,2,2,2,2,2,2,0,0,4,4,0,0,1], // 164
+    [1,0,7,7,7,0,0,2,2,2,2,2,2,0,0,0,0,0,0,1], // 165
+    [1,0,0,0,0,0,0,2,2,2,2,2,2,0,0,8,0,0,0,1], // 166 Sanctuary Sign (15,166)
+    [1,0,0,0,0,0,0,2,2,2,2,2,2,0,11,0,0,0,0,1], // 167 Player Spawn (9,167) & Shard Altar (14,167)
+    [1,0,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,1], // 168
+    [1,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,1], // 169
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1], // 170
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1], // 171
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1], // 172
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]  // 173
 ];
 
 const NPCS = [
     {
-        id: 'prof', name: 'PROF. CHRONO', x: 6, y: 70, color: '#e2e8f0', shirt: '#4f46e5', dir: 'right',
+        id: 'prof', name: 'PROF. CHRONO', x: 6, y: 166, color: '#e2e8f0', shirt: '#4f46e5', dir: 'right',
         talk: () => [
-            `PROF. CHRONO: Welcome to Loop #${state.loop}! Every reset shifts the Shifting Gym's elemental type.`,
-            `PROF. CHRONO: Your Grovebear evolves across 10 unique stages as you anchor it across timelines!`
+            `PROF. CHRONO: Welcome to Loop #${state.loop}! Every reset shifts the Shifting Gyms' elemental type.`,
+            `PROF. CHRONO: Your Grovebear evolves across 10 warrior stages as you conquer all 10 Timeline Gyms!`
         ]
     },
     {
-        id: 'scout', name: 'RANGER LYRA', x: 11, y: 64, color: '#fde047', shirt: '#059669', dir: 'left',
+        id: 'scout', name: 'RANGER LYRA', x: 11, y: 160, color: '#fde047', shirt: '#059669', dir: 'left',
         talk: () => {
             const gType = getGymType();
             return [
-                `RANGER LYRA: All Shifting Gyms in this timeline have shifted to ${gType.toUpperCase()} type!`,
-                `RANGER LYRA: Catch counter-type allies in the tall grass and spend Chrono Shards at the purple altar!`
+                `RANGER LYRA: All 10 Shifting Gyms in this timeline have shifted to ${gType.toUpperCase()} type!`,
+                `RANGER LYRA: Train Grovebear in the wild routes and spend Chrono Shards at the purple altar!`
             ];
         }
     },
     {
-        id: 'leader', name: 'GYM LEADER KAI', x: 8, y: 50, color: '#fca5a5', shirt: '#dc2626', dir: 'right', gymTier: 1,
+        id: 'leader', name: 'GYM LEADER KAI', x: 8, y: 146, color: '#fca5a5', shirt: '#dc2626', dir: 'right', gymTier: 1,
         talk: () => {
             const gType = getGymType();
-            if (state.gym1Defeated) {
-                return [`LEADER KAI: What a clash! The northern gate is open—advance to Route 2 & the Apex Gym!`];
-            }
-            return [
-                `LEADER KAI: Welcome to the First Shifting Gym! In Loop #${state.loop}, my arena channels ${gType.toUpperCase()} energy!`,
-                `LEADER KAI: Defeat my Lv.8-12 squad to earn Chrono Shards and continue your timeline!`
-            ];
+            if (state.gym1Defeated) return [`LEADER KAI: What a clash! Step north into Route 2 & the Apex Gym!`];
+            return [`LEADER KAI: Welcome to Gym 1! In Loop #${state.loop}, my arena channels ${gType.toUpperCase()} energy!`, `LEADER KAI: Defeat my Lv.8-12 squad to earn Chrono Shards!`];
         }
     },
     {
-        id: 'apex_leader', name: 'APEX WARDEN VEX', x: 8, y: 34, color: '#c084fc', shirt: '#581c87', dir: 'right', gymTier: 2,
+        id: 'apex_leader', name: 'APEX WARDEN VEX', x: 8, y: 130, color: '#c084fc', shirt: '#581c87', dir: 'right', gymTier: 2,
         talk: () => {
             const gType = getGymType();
-            if (state.gym2Defeated) {
-                return [`APEX WARDEN VEX: Incredible strength! Step north through the Astral Gate toward Route 3!`];
-            }
-            return [
-                `APEX WARDEN VEX: You braved the Magma Rift! My Lv.18-22 ${gType.toUpperCase()} champions await!`,
-                `APEX WARDEN VEX: Show me the power of your anchored bloodline!`
-            ];
+            if (state.gym2Defeated) return [`APEX WARDEN VEX: Incredible strength! Continue north into Route 3!`];
+            return [`APEX WARDEN VEX: You braved the Magma Rift! My Lv.18-22 ${gType.toUpperCase()} champions await!`, `APEX WARDEN VEX: Show me your anchored strength!`];
         }
     },
     {
-        id: 'omega_leader', name: 'OMEGA SOVEREIGN NYX', x: 8, y: 18, color: '#38bdf8', shirt: '#0f172a', dir: 'right', gymTier: 3,
+        id: 'omega_leader', name: 'OMEGA SOVEREIGN NYX', x: 8, y: 114, color: '#38bdf8', shirt: '#0f172a', dir: 'right', gymTier: 3,
         talk: () => {
             const gType = getGymType();
-            if (state.gym3Defeated) {
-                return [`OMEGA SOVEREIGN NYX: You have mastered the Astral Summit! Beyond lies the Chrono Void!`];
-            }
-            return [
-                `OMEGA SOVEREIGN NYX: Few tamers ever reach the Astral Summit! My Lv.28-32 ${gType.toUpperCase()} squad will test your limits!`,
-                `OMEGA SOVEREIGN NYX: Prepare for battle!`
-            ];
+            if (state.gym3Defeated) return [`OMEGA SOVEREIGN NYX: You mastered the Astral Basin! Beyond lies the Chrono Void!`];
+            return [`OMEGA SOVEREIGN NYX: My Lv.28-32 ${gType.toUpperCase()} squad guards the Astral Summit!`, `OMEGA SOVEREIGN NYX: Prepare for battle!`];
         }
     },
     {
-        id: 'nexus_leader', name: 'CHRONO ARCHON ZED', x: 9, y: 2, color: '#f43f5e', shirt: '#1e1b4b', dir: 'down', gymTier: 4,
+        id: 'nexus_leader', name: 'CHRONO ARCHON ZED', x: 8, y: 98, color: '#f43f5e', shirt: '#1e1b4b', dir: 'right', gymTier: 4,
         talk: () => {
             const gType = getGymType();
-            if (state.gym4Defeated) {
-                return [`CHRONO ARCHON ZED: You stand victorious at the apex of time itself!`];
-            }
-            return [
-                `CHRONO ARCHON ZED: At the edge of the Chrono Void, all timelines converge! Face my Lv.38-42 ${gType.toUpperCase()} titans!`,
-                `CHRONO ARCHON ZED: Let the ultimate clash begin!`
-            ];
+            if (state.gym4Defeated) return [`CHRONO ARCHON ZED: The Permafrost Gate is open—venture north into Route 5!`];
+            return [`CHRONO ARCHON ZED: At the Chrono Nexus, timelines collide! Face my Lv.38-42 ${gType.toUpperCase()} titans!`, `CHRONO ARCHON ZED: Let the clash begin!`];
+        }
+    },
+    {
+        id: 'glacier_leader', name: 'GLACIER MATRIARCH FREYA', x: 8, y: 82, color: '#bae6fd', shirt: '#0369a1', dir: 'right', gymTier: 5,
+        talk: () => {
+            const gType = getGymType();
+            if (state.gym5Defeated) return [`MATRIARCH FREYA: Even eternal frost yields to your bear! Ascend to Route 6!`];
+            return [`MATRIARCH FREYA: The Permafrost Tundra freezes the weak! Face my Lv.48-52 ${gType.toUpperCase()} vanguard!`, `MATRIARCH FREYA: Stand firm!`];
+        }
+    },
+    {
+        id: 'tempest_leader', name: 'TEMPEST LORD THORNE', x: 8, y: 66, color: '#fef08a', shirt: '#a16207', dir: 'right', gymTier: 6,
+        talk: () => {
+            const gType = getGymType();
+            if (state.gym6Defeated) return [`TEMPEST LORD THORNE: Thunder bows to your might! Enter the Celestial Nebula ahead!`];
+            return [`TEMPEST LORD THORNE: Lightning strikes without mercy at the Thunder Spire! Face my Lv.58-62 ${gType.toUpperCase()} storm!`, `TEMPEST LORD THORNE: Let thunder roar!`];
+        }
+    },
+    {
+        id: 'starlight_leader', name: 'STARLIGHT ORACLE ASTRA', x: 8, y: 50, color: '#f5d0fe', shirt: '#6b21a8', dir: 'right', gymTier: 7,
+        talk: () => {
+            const gType = getGymType();
+            if (state.gym7Defeated) return [`ORACLE ASTRA: The stars foretold your victory! Step into the Umbral Abyss north!`];
+            return [`ORACLE ASTRA: Amid the Celestial Nebula, only true champions endure! Face my Lv.68-72 ${gType.toUpperCase()} constellations!`, `ORACLE ASTRA: Witness starlight!`];
+        }
+    },
+    {
+        id: 'eclipse_leader', name: 'ECLIPSE HERALD VESPER', x: 8, y: 34, color: '#e2e8f0', shirt: '#18181b', dir: 'right', gymTier: 8,
+        talk: () => {
+            const gType = getGymType();
+            if (state.gym8Defeated) return [`HERALD VESPER: You pierced the eclipse! The Primordial Core awaits on Route 9!`];
+            return [`HERALD VESPER: Darkness swallows all timelines in the Umbral Abyss! Face my Lv.78-82 ${gType.toUpperCase()} shadows!`, `HERALD VESPER: Embrace the eclipse!`];
+        }
+    },
+    {
+        id: 'genesis_leader', name: 'GENESIS PARAGON ORIN', x: 8, y: 18, color: '#fed7aa', shirt: '#9a3412', dir: 'right', gymTier: 9,
+        talk: () => {
+            const gType = getGymType();
+            if (state.gym9Defeated) return [`PARAGON ORIN: The Infinity Gate is unsealed! Claim your destiny at the Eternity Throne!`];
+            return [`PARAGON ORIN: Within the Primordial Core, creation itself is forged! Face my Lv.88-92 ${gType.toUpperCase()} paragons!`, `PARAGON ORIN: Show me your peak!`];
+        }
+    },
+    {
+        id: 'eternity_leader', name: 'ETERNAL ARCHITECT KAEL', x: 9, y: 2, color: '#fde047', shirt: '#312e81', dir: 'down', gymTier: 10,
+        talk: () => {
+            const gType = getGymType();
+            if (state.gym10Defeated) return [`ARCHITECT KAEL: You stand supreme over all 10 Timelines and all 10 Stages of Evolution!`];
+            return [`ARCHITECT KAEL: Welcome to the Eternity Throne! Face my Lv.98-102 ${gType.toUpperCase()} sovereigns in the ultimate trial!`, `ARCHITECT KAEL: Rewrite eternity!`];
         }
     }
 ];
 
 const SIGNS = {
-    '15,70': () => [`CHRONO SANCTUARY: Step on the green Healing Pad to restore HP, or inspect the purple Chrono Altar (south-west) to spend Chrono Shards!`],
-    '8,65':  () => [`NORTH: SHIFTING ROUTE 1 (Lv.1-5 Wilds) — Verdant Meadow leading to the First Shifting Gym!`],
-    '8,55':  () => [`FIRST SHIFTING GYM: Leader Kai awaits inside with a Lv.8-12 squad!`],
-    '8,39':  () => [`NORTH: SHIFTING ROUTE 2 (Lv.10-15 Wilds) — Scorched Magma Rift leading to the Apex Chrono Gym (Lv.18-22)!`],
-    '8,23':  () => [`NORTH: SHIFTING ROUTE 3 (Lv.20-25 Wilds) — Astral Crystal Basin leading to the Omega Chrono Sanctum (Lv.28-32)!`],
-    '8,7':   () => [`NORTH: SHIFTING ROUTE 4 (Lv.30-35 Wilds) — Chrono Void Wasteland leading to the Chrono Nexus Citadel (Lv.38-42)!`]
+    '15,166': () => [`CHRONO SANCTUARY: Step on the green Healing Pad to restore HP, or inspect the purple Chrono Altar (south-west) to spend Chrono Shards!`],
+    '8,161':  () => [`NORTH: ROUTE 1 — Verdant Meadow (Lv.1-5 Wilds) leading to Gym 1!`],
+    '8,151':  () => [`GYM 1: FIRST SHIFTING GYM — Leader Kai awaits inside with a Lv.8-12 squad!`],
+    '8,135':  () => [`NORTH: ROUTE 2 — Scorched Magma Rift (Lv.10-15 Wilds) leading to Gym 2: Apex Gym (Lv.18-22)!`],
+    '8,119':  () => [`NORTH: ROUTE 3 — Astral Crystal Basin (Lv.20-25 Wilds) leading to Gym 3: Omega Sanctum (Lv.28-32)!`],
+    '8,103':  () => [`NORTH: ROUTE 4 — Chrono Void Wasteland (Lv.30-35 Wilds) leading to Gym 4: Chrono Nexus Citadel (Lv.38-42)!`],
+    '8,87':   () => [`NORTH: ROUTE 5 — Permafrost Tundra (Lv.40-45 Wilds) leading to Gym 5: Glacier Fortress (Lv.48-52)!`],
+    '8,71':   () => [`NORTH: ROUTE 6 — Thunder Spire (Lv.50-55 Wilds) leading to Gym 6: Tempest Keep (Lv.58-62)!`],
+    '8,55':   () => [`NORTH: ROUTE 7 — Celestial Nebula (Lv.60-65 Wilds) leading to Gym 7: Starlight Temple (Lv.68-72)!`],
+    '8,39':   () => [`NORTH: ROUTE 8 — Umbral Abyss (Lv.70-75 Wilds) leading to Gym 8: Eclipse Bastion (Lv.78-82)!`],
+    '8,23':   () => [`NORTH: ROUTE 9 — Primordial Core (Lv.80-85 Wilds) leading to Gym 9: Genesis Spire (Lv.88-92)!`],
+    '8,7':    () => [`NORTH: ROUTE 10 — Infinity Horizon (Lv.90-95 Wilds) leading to Gym 10: Eternity Throne (Lv.98-102)!`]
 };
 
 const state = {
@@ -1007,10 +1150,16 @@ const state = {
     gym2Defeated: false,
     gym3Defeated: false,
     gym4Defeated: false,
+    gym5Defeated: false,
+    gym6Defeated: false,
+    gym7Defeated: false,
+    gym8Defeated: false,
+    gym9Defeated: false,
+    gym10Defeated: false,
     player: {
-        x: 9, y: 71,
-        renderX: 9, renderY: 71,
-        fromX: 9, fromY: 71,
+        x: 9, y: 167,
+        renderX: 9, renderY: 167,
+        fromX: 9, fromY: 167,
         moving: false,
         moveProgress: 0,
         dir: 'up',
@@ -1040,10 +1189,7 @@ function getMaxPartySize() {
 }
 
 function isGymDefeated(tier) {
-    if (tier === 1) return state.gym1Defeated;
-    if (tier === 2) return state.gym2Defeated;
-    if (tier === 3) return state.gym3Defeated;
-    return state.gym4Defeated;
+    return Boolean(state[`gym${tier}Defeated`]);
 }
 
 // ============================================================================
@@ -1145,7 +1291,7 @@ window.selectStarter = function(speciesId) {
     const starterMon = createCreature(speciesId || 'verdant', 5, 1.0, null, false, 1);
     state.party = [starterMon];
     state.player = {
-        x: 9, y: 71, renderX: 9, renderY: 71, fromX: 9, fromY: 71,
+        x: 9, y: 167, renderX: 9, renderY: 167, fromX: 9, fromY: 167,
         moving: false, moveProgress: 0, dir: 'up', step: 0
     };
     closeOverlay();
@@ -1382,14 +1528,11 @@ window.triggerTimeReset = function(chosenIdx, rolledPct = null) {
     const prevGymType = state.currentGymType;
     state.loop += 1;
     rollNewGymType(prevGymType);
-    state.gym1Defeated = false;
-    state.gym2Defeated = false;
-    state.gym3Defeated = false;
-    state.gym4Defeated = false;
+    for (let g = 1; g <= 10; g++) state[`gym${g}Defeated`] = false;
     const evolvedPartner = createCreature(chosen.speciesId, 5, nextMult, chosen.moves, false, nextStage);
     state.party = [evolvedPartner];
     state.player = {
-        x: 9, y: 71, renderX: 9, renderY: 71, fromX: 9, fromY: 71,
+        x: 9, y: 167, renderX: 9, renderY: 167, fromX: 9, fromY: 167,
         moving: false, moveProgress: 0, dir: 'up', step: 0
     };
 
@@ -1397,13 +1540,19 @@ window.triggerTimeReset = function(chosenIdx, rolledPct = null) {
     closeOverlay();
     updateHUD();
     const newGymType = getGymType();
-    const unlockMsg = state.loop === 2
-        ? `NEW AREA UNLOCKED: The north wall of Gym 1 opened into Shifting Route 2 (Lv.10-15) & the Apex Chrono Gym (Lv.18-22)!`
-        : state.loop === 3
-        ? `NEW AREA UNLOCKED: The Astral Gate behind the Apex Gym opened into Shifting Route 3 (Lv.20-25) & the Omega Chrono Sanctum (Lv.28-32)!`
-        : state.loop === 4
-        ? `NEW AREA UNLOCKED: The Void Gate behind the Omega Sanctum opened into Shifting Route 4 (Lv.30-35) & the Chrono Nexus Citadel (Lv.38-42)!`
-        : `All 4 Timeline Zones are open! Push through Routes 1–4 (up to Lv.35) to conquer the Chrono Nexus Citadel (Lv.38-42)!`;
+    const unlockMessages = {
+        2:  `NEW AREA UNLOCKED: Route 2 (Lv.10-15 Magma Rift) & Gym 2: Apex Gym (Lv.18-22)!`,
+        3:  `NEW AREA UNLOCKED: Route 3 (Lv.20-25 Astral Basin) & Gym 3: Omega Sanctum (Lv.28-32)!`,
+        4:  `NEW AREA UNLOCKED: Route 4 (Lv.30-35 Chrono Void) & Gym 4: Chrono Nexus Citadel (Lv.38-42)!`,
+        5:  `NEW AREA UNLOCKED: Route 5 (Lv.40-45 Permafrost Tundra) & Gym 5: Glacier Fortress (Lv.48-52)!`,
+        6:  `NEW AREA UNLOCKED: Route 6 (Lv.50-55 Thunder Spire) & Gym 6: Tempest Keep (Lv.58-62)!`,
+        7:  `NEW AREA UNLOCKED: Route 7 (Lv.60-65 Celestial Nebula) & Gym 7: Starlight Temple (Lv.68-72)!`,
+        8:  `NEW AREA UNLOCKED: Route 8 (Lv.70-75 Umbral Abyss) & Gym 8: Eclipse Bastion (Lv.78-82)!`,
+        9:  `NEW AREA UNLOCKED: Route 9 (Lv.80-85 Primordial Core) & Gym 9: Genesis Spire (Lv.88-92)!`,
+        10: `FINAL ZONE UNLOCKED: Route 10 (Lv.90-95 Infinity Horizon) & Gym 10: Eternity Throne (Lv.98-102)!`
+    };
+    const unlockMsg = unlockMessages[state.loop]
+        || `All 10 Timeline Zones & Gyms (up to Lv.102) are open! Ascend to the Eternity Throne!`;
     showDialogue([
         `⏳ TIME REWOUND TO LOOP #${state.loop}! Slot Roll: +${bonusPct}% Legacy Bonus!`,
         `🌀 TIMELINE SHIFT: The Shifting Gyms randomized to ${TYPES[newGymType].icon} ${newGymType.toUpperCase()} type!`,
@@ -1603,13 +1752,13 @@ function setDirHeld(dir, isDown) {
     }
 }
 
+const GATE_LOOP_REQ = { 9: 2, 10: 3, 12: 4, 13: 5, 14: 6, 15: 7, 16: 8, 17: 9, 18: 10 };
+
 function isTileBlocked(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return true;
     const tile = WORLD_MAP[ty][tx];
     if (tile === 1 || tile === 5 || tile === 7 || tile === 8 || tile === 11) return true;
-    if (tile === 9 && state.loop < 2) return true;
-    if (tile === 10 && state.loop < 3) return true;
-    if (tile === 12 && state.loop < 4) return true;
+    if (GATE_LOOP_REQ[tile] && state.loop < GATE_LOOP_REQ[tile]) return true;
     if (NPCS.some(n => n.x === tx && n.y === ty)) return true;
     return false;
 }
@@ -1682,27 +1831,25 @@ function onStepLanded(nx, ny) {
         return;
     }
 
-    if (!state.gym1Defeated && (nx === 9 || nx === 10) && ny === 50) {
-        const leader = NPCS.find(n => n.id === 'leader');
-        showDialogue(leader.talk(), () => triggerGymBattle(1));
-        return;
-    }
+    const GYM_ENTRANCE_ROWS = {
+        146: { tier: 1, npcId: 'leader' },
+        130: { tier: 2, npcId: 'apex_leader' },
+        114: { tier: 3, npcId: 'omega_leader' },
+        98:  { tier: 4, npcId: 'nexus_leader' },
+        82:  { tier: 5, npcId: 'glacier_leader' },
+        66:  { tier: 6, npcId: 'tempest_leader' },
+        50:  { tier: 7, npcId: 'starlight_leader' },
+        34:  { tier: 8, npcId: 'eclipse_leader' },
+        18:  { tier: 9, npcId: 'genesis_leader' },
+        3:   { tier: 10, npcId: 'eternity_leader' }
+    };
 
-    if (!state.gym2Defeated && (nx === 9 || nx === 10) && ny === 34) {
-        const apexLeader = NPCS.find(n => n.id === 'apex_leader');
-        showDialogue(apexLeader.talk(), () => triggerGymBattle(2));
-        return;
-    }
-
-    if (!state.gym3Defeated && (nx === 9 || nx === 10) && ny === 18) {
-        const omegaLeader = NPCS.find(n => n.id === 'omega_leader');
-        showDialogue(omegaLeader.talk(), () => triggerGymBattle(3));
-        return;
-    }
-
-    if (!state.gym4Defeated && (nx === 9 || nx === 10) && ny === 3) {
-        const nexusLeader = NPCS.find(n => n.id === 'nexus_leader');
-        showDialogue(nexusLeader.talk(), () => triggerGymBattle(4));
+    const entrance = (nx === 9 || nx === 10) ? GYM_ENTRANCE_ROWS[ny] : null;
+    if (entrance && !isGymDefeated(entrance.tier)) {
+        const leader = NPCS.find(n => n.id === entrance.npcId);
+        if (leader) {
+            showDialogue(leader.talk(), () => triggerGymBattle(entrance.tier));
+        }
     }
 }
 
@@ -1724,16 +1871,9 @@ function interactFront() {
             window.openShardShopOverlay();
             return;
         }
-        if (frontTile === 9 && state.loop < 2) {
-            showDialogue([`A temporal barrier seals the northern passage. Conquer the First Shifting Gym in Loop #1 to break the seal!`]);
-            return;
-        }
-        if (frontTile === 10 && state.loop < 3) {
-            showDialogue([`An astral barrier seals the summit passage. Conquer the Apex Chrono Gym in Loop #2 to open Route 3!`]);
-            return;
-        }
-        if (frontTile === 12 && state.loop < 4) {
-            showDialogue([`A Chrono Void barrier seals the Nexus passage. Conquer the Omega Chrono Sanctum in Loop #3 to open Route 4!`]);
+        const reqLoop = GATE_LOOP_REQ[frontTile];
+        if (reqLoop && state.loop < reqLoop) {
+            showDialogue([`A temporal seal blocks the northern gate. Conquer Gym ${reqLoop - 1} in Loop #${reqLoop - 1} to unlock Zone ${reqLoop}!`]);
             return;
         }
     }
@@ -1759,8 +1899,21 @@ function interactFront() {
 }
 
 // ============================================================================
-// 6. TURN-BASED BATTLE ENGINE (Wild Capture + Shifting Gyms + Echo Boss)
+// 6. TURN-BASED BATTLE ENGINE (Wild Encounters + 10 Shifting Gyms + Echo Boss)
 // ============================================================================
+function getZoneTierByY(y) {
+    if (y <= 15) return 10;
+    if (y <= 31) return 9;
+    if (y <= 47) return 8;
+    if (y <= 63) return 7;
+    if (y <= 79) return 6;
+    if (y <= 95) return 5;
+    if (y <= 111) return 4;
+    if (y <= 127) return 3;
+    if (y <= 143) return 2;
+    return 1;
+}
+
 function triggerWildEncounter(playerY = state.player.y) {
     const gymType = getGymType();
     const counterMap = {
@@ -1774,33 +1927,25 @@ function triggerWildEncounter(playerY = state.player.y) {
         Normal: 'umbraowl'
     };
 
-    const isRoute4 = playerY <= 15;
-    const isRoute3 = playerY >= 23 && playerY <= 31;
-    const isRoute2 = playerY >= 39 && playerY <= 47;
+    const zoneTier = getZoneTierByY(playerY);
+    const zonePools = {
+        1:  ['sproutling', 'briarbadger', 'ironboar', 'voltkit', 'dewdrop', counterMap[gymType]],
+        2:  ['ignisaur', 'cinderbug', 'pyreape', 'terrarhino', 'cragbull', counterMap[gymType]],
+        3:  ['frostcub', 'snowlynx', 'rimepengu', 'aquafin', 'dewdrop', counterMap[gymType]],
+        4:  ['umbraowl', 'duskpanther', 'stormwolf', 'voltviper', 'tidejaw', counterMap[gymType]],
+        5:  ['frostcub', 'snowlynx', 'rimepengu', 'terrarhino', 'ironboar', counterMap[gymType]],
+        6:  ['voltkit', 'stormwolf', 'voltviper', 'tidejaw', 'sproutling', counterMap[gymType]],
+        7:  ['umbraowl', 'ignisaur', 'aquafin', 'snowlynx', 'ironboar', counterMap[gymType]],
+        8:  ['duskpanther', 'umbraowl', 'pyreape', 'tidejaw', 'cragbull', counterMap[gymType]],
+        9:  ['pyreape', 'terrarhino', 'stormwolf', 'frostcub', 'sproutling', counterMap[gymType]],
+        10: ['ignisaur', 'duskpanther', 'stormwolf', 'frostcub', 'terrarhino', counterMap[gymType]]
+    };
 
-    const biomePool = isRoute4
-        ? ['umbraowl', 'duskpanther', 'stormwolf', 'voltviper', 'tidejaw', counterMap[gymType]]
-        : isRoute3
-        ? ['frostcub', 'snowlynx', 'rimepengu', 'aquafin', 'dewdrop', counterMap[gymType]]
-        : isRoute2
-        ? ['ignisaur', 'cinderbug', 'pyreape', 'terrarhino', 'cragbull', counterMap[gymType]]
-        : ['sproutling', 'briarbadger', 'ironboar', 'voltkit', 'dewdrop', counterMap[gymType]];
-
+    const biomePool = zonePools[zoneTier] || zonePools[1];
     const pickedId = biomePool[Math.floor(Math.random() * biomePool.length)];
-    const lvl = isRoute4
-        ? Math.floor(Math.random() * 6) + 30
-        : isRoute3
-        ? Math.floor(Math.random() * 6) + 20
-        : isRoute2
-        ? Math.floor(Math.random() * 6) + 10
-        : Math.floor(Math.random() * 5) + 1;
-    const wildStage = isRoute4
-        ? 5
-        : isRoute3
-        ? Math.min(5, 4 + Math.floor((state.loop - 1) / 3))
-        : isRoute2
-        ? Math.min(4, 3 + Math.floor((state.loop - 1) / 3))
-        : Math.min(2, 1 + Math.floor((state.loop - 1) / 4));
+    const minLvl = zoneTier === 1 ? 1 : (zoneTier - 1) * 10;
+    const lvl = minLvl + Math.floor(Math.random() * (zoneTier === 1 ? 5 : 6));
+    const wildStage = Math.min(10, zoneTier + Math.floor((state.loop - 1) / 4));
 
     const wildMon = createCreature(pickedId, lvl, 1 + (state.loop - 1) * 0.03, null, false, wildStage);
     startBattle({ isGym: false, gymTier: 0, enemyTeam: [wildMon], trainerName: 'WILD' });
@@ -1812,23 +1957,20 @@ function triggerGymBattle(gymTier = 1) {
     const typeSpecies = wildSpeciesList.filter(s => s.type === gymType);
 
     const isFinalGymOfLoop =
-        (state.loop === 1 && gymTier === 1) ||
-        (state.loop === 2 && gymTier === 2) ||
-        (state.loop === 3 && gymTier === 3) ||
-        (state.loop >= 4 && gymTier === 4);
+        (state.loop < 10 && gymTier === state.loop) ||
+        (state.loop >= 10 && gymTier === 10);
 
-    const baseLvl = gymTier === 4 ? 38 : gymTier === 3 ? 28 : gymTier === 2 ? 18 : 8;
-    const aceLvl  = gymTier === 4 ? 42 : gymTier === 3 ? 32 : gymTier === 2 ? 22 : 12;
-    const gymStage = Math.min(5, (gymTier === 1 ? 2 : gymTier === 2 ? 3 : gymTier === 3 ? 4 : 5) + Math.floor((state.loop - 1) / 3));
+    const baseLvl = gymTier * 10 - 2;
+    const aceLvl  = gymTier * 10 + 2;
+    const gymStage = Math.min(10, gymTier + Math.floor((state.loop - 1) / 4));
     const statMult = 1 + (state.loop - 1) * 0.04;
 
-    // All 5 regular Gym Pokémon share the exact same rolled elemental type!
     const gymPool = typeSpecies.length > 0 ? typeSpecies : wildSpeciesList;
     const enemyTeam = [];
     for (let i = 0; i < 5; i++) {
         const sp = gymPool[i % gymPool.length];
         const lvl = baseLvl + Math.min(3, Math.floor(i * 0.8));
-        const stg = Math.min(5, gymStage + (i >= 3 ? 1 : 0));
+        const stg = Math.min(10, gymStage + (i >= 3 ? 1 : 0));
         enemyTeam.push(createCreature(sp.id, lvl, statMult, null, false, stg));
     }
 
@@ -1844,16 +1986,22 @@ function triggerGymBattle(gymTier = 1) {
         enemyTeam.push(echoClone);
     } else {
         const aceSp = gymPool[(gymPool.length - 1) % gymPool.length];
-        enemyTeam.push(createCreature(aceSp.id, aceLvl, statMult, null, false, Math.min(5, gymStage + 1)));
+        enemyTeam.push(createCreature(aceSp.id, aceLvl, statMult, null, false, Math.min(10, gymStage + 1)));
     }
 
-    const trainerName = gymTier === 4
-        ? 'CHRONO ARCHON ZED'
-        : gymTier === 3
-        ? 'OMEGA SOVEREIGN NYX'
-        : gymTier === 2
-        ? 'APEX WARDEN VEX'
-        : 'LEADER KAI';
+    const GYM_LEADERS = {
+        1:  'LEADER KAI',
+        2:  'APEX WARDEN VEX',
+        3:  'OMEGA SOVEREIGN NYX',
+        4:  'CHRONO ARCHON ZED',
+        5:  'GLACIER MATRIARCH FREYA',
+        6:  'TEMPEST LORD THORNE',
+        7:  'STARLIGHT ORACLE ASTRA',
+        8:  'ECLIPSE HERALD VESPER',
+        9:  'GENESIS PARAGON ORIN',
+        10: 'ETERNAL ARCHITECT KAEL'
+    };
+    const trainerName = GYM_LEADERS[gymTier] || 'GYM LEADER';
     startBattle({ isGym: true, gymTier, isFinalGymOfLoop, enemyTeam, trainerName });
 }
 
@@ -1871,6 +2019,9 @@ function startBattle({ isGym, gymTier = 0, isFinalGymOfLoop = false, enemyTeam, 
         playerIdx: firstHealthy >= 0 ? firstHealthy : 0,
         phase: 'menu',
         cursor: 0,
+        healCharges: 3,
+        healCooldown: 0,
+        guardCharged: false,
         msgQueue: [
             isGym
                 ? `${trainerName} challenges you! Go, ${enemyTeam[0].name}!`
@@ -1925,7 +2076,9 @@ function executePlayerMove(moveIdx) {
         const stab = attacker.type === move.type ? 1.2 : 1.0;
         const eff = getTypeMult(move.type, defender.type);
         const variance = 0.9 + Math.random() * 0.2;
-        const raw = (((2 * attacker.level / 5 + 2) * move.power * (attacker.atk / defender.def)) / 14 + 3) * stab * eff * variance;
+        const guardBoost = (isPlayerAttacker && b.guardCharged) ? 1.25 : 1.0;
+        if (isPlayerAttacker && b.guardCharged) b.guardCharged = false;
+        const raw = (((2 * attacker.level / 5 + 2) * move.power * (attacker.atk / defender.def)) / 14 + 3) * stab * eff * variance * guardBoost;
         const dmg = Math.max(1, Math.floor(raw));
 
         defender.hp = Math.max(0, defender.hp - dmg);
@@ -1933,7 +2086,7 @@ function executePlayerMove(moveIdx) {
         if (isPlayerAttacker) b.animShakeEnemy = 10;
         else b.animShakePlayer = 10;
 
-        msgs.push(`${attacker.isEcho ? 'ECHO ' : ''}${attacker.name} used ${move.name}! (-${dmg} HP)`);
+        msgs.push(`${attacker.isEcho ? 'ECHO ' : ''}${attacker.name} used ${move.name}${guardBoost > 1 ? ' (GUARD COUNTER +25%)' : ''}! (-${dmg} HP)`);
         if (eff > 1) msgs.push(`It's super effective!`);
         else if (eff < 1) msgs.push(`It's not very effective...`);
 
@@ -1952,6 +2105,8 @@ function executePlayerMove(moveIdx) {
         if (pMon.hp > 0) performAttack(pMon, eMon, pMove, true);
     }
 
+    if (b.healCooldown > 0) b.healCooldown -= 1;
+
     updateHUD();
     queueBattleMsg(msgs, () => checkBattleOutcome());
 }
@@ -1961,24 +2116,39 @@ function attemptHealChance() {
     const pMon = state.party[b.playerIdx];
     const eMon = b.enemyTeam[b.enemyIdx];
 
+    if (b.healCharges <= 0) {
+        Sound.bump();
+        queueBattleMsg([`No Chrono Recovery charges left in this battle! (0/3)`]);
+        return;
+    }
+
+    if (b.healCooldown > 0) {
+        Sound.bump();
+        queueBattleMsg([`Chrono Recovery is recharging! Wait ${b.healCooldown} more turn${b.healCooldown > 1 ? 's' : ''}.`]);
+        return;
+    }
+
     if (pMon.hp >= pMon.maxHp) {
         Sound.bump();
         queueBattleMsg([`${pMon.name} is already at full HP!`]);
         return;
     }
 
-    // Roll a random heal percentage between 10% and 40% of Max HP
-    const healPct = Math.floor(Math.random() * 31) + 10;
-    const rawHeal = Math.max(2, Math.round(pMon.maxHp * (healPct / 100)));
-    const actualHeal = Math.min(pMon.maxHp - pMon.hp, rawHeal);
-    pMon.hp += actualHeal;
-    Sound.heal();
+    b.healCharges -= 1;
+    b.healCooldown = 2;
+    const msgs = [];
 
-    const msgs = [
-        `${pMon.name} channeled Chrono Recovery (${healPct}% roll) and restored +${actualHeal} HP!`
-    ];
+    if (Math.random() < 0.75) {
+        const healAmt = Math.max(8, Math.floor(pMon.maxHp * 0.45));
+        pMon.hp = Math.min(pMon.maxHp, pMon.hp + healAmt);
+        Sound.heal();
+        msgs.push(`💚 Chrono Recovery succeeded! ${pMon.name} restored +${healAmt} HP! (${b.healCharges}/3 left)`);
+    } else {
+        Sound.bump();
+        msgs.push(`⚡ Chrono Recovery fizzled! The time-rift energy scattered! (${b.healCharges}/3 left)`);
+    }
 
-    // Enemy still gets its turn to attack after you heal
+    // Enemy still attacks during the recovery turn
     const eMoveId = eMon.moves[Math.floor(Math.random() * eMon.moves.length)];
     const eMove = MOVES[eMoveId];
     const stab = eMon.type === eMove.type ? 1.2 : 1.0;
@@ -1999,38 +2169,40 @@ function attemptHealChance() {
     queueBattleMsg(msgs, () => checkBattleOutcome());
 }
 
-function switchBattleCreature() {
+function attemptGuardBrace() {
     const b = state.battle;
-    const healthyTeammates = state.party.filter((m, i) => i !== b.playerIdx && m.hp > 0);
-    if (healthyTeammates.length === 0) {
-        Sound.bump();
-        queueBattleMsg([`No other healthy creatures in your squad!`]);
-        return;
-    }
-    b.phase = 'squad';
-    const firstSwitchable = state.party.findIndex((m, i) => i !== b.playerIdx && m.hp > 0);
-    b.cursor = firstSwitchable >= 0 ? firstSwitchable : 0;
-}
+    const pMon = state.party[b.playerIdx];
+    const eMon = b.enemyTeam[b.enemyIdx];
 
-function confirmBattleSwitch(targetIdx) {
-    const b = state.battle;
-    const target = state.party[targetIdx];
-    if (!target) return;
-
-    if (targetIdx === b.playerIdx) {
-        Sound.bump();
-        queueBattleMsg([`${target.name} is already in battle!`]);
-        return;
-    }
-    if (target.hp <= 0) {
-        Sound.bump();
-        queueBattleMsg([`${target.name} has no energy left to battle!`]);
-        return;
-    }
-
-    b.playerIdx = targetIdx;
     Sound.blip();
-    queueBattleMsg([`Come back! Go, ${target.name}!`]);
+    const hadCooldown = b.healCooldown > 0;
+    if (hadCooldown) b.healCooldown = Math.max(0, b.healCooldown - 1);
+    b.guardCharged = true;
+
+    const msgs = [
+        `${pMon.name} braced in a defensive Guard! Incoming damage halved & next attack +25%!`
+    ];
+    if (hadCooldown) {
+        msgs.push(`Chrono Recovery cooldown sped up by 1 turn!`);
+    }
+
+    // Enemy attacks into Grovebear's raised guard (50% damage reduction)
+    const eMoveId = eMon.moves[Math.floor(Math.random() * eMon.moves.length)];
+    const eMove = MOVES[eMoveId];
+    const stab = eMon.type === eMove.type ? 1.2 : 1.0;
+    const eff = getTypeMult(eMove.type, pMon.type);
+    const variance = 0.9 + Math.random() * 0.2;
+    const rawDmg = (((2 * eMon.level / 5 + 2) * eMove.power * (eMon.atk / pMon.def)) / 14 + 3) * stab * eff * variance * 0.5;
+    const dmg = Math.max(1, Math.floor(rawDmg));
+
+    pMon.hp = Math.max(0, pMon.hp - dmg);
+    Sound.hit(false);
+    b.animShakePlayer = 6;
+
+    msgs.push(`🛡️ GUARD BLOCK! ${eMon.isEcho ? 'ECHO ' : ''}${eMon.name}'s ${eMove.name} was halved! (-${dmg} HP)`);
+
+    updateHUD();
+    queueBattleMsg(msgs, () => checkBattleOutcome());
 }
 
 function attemptRun() {
@@ -2106,16 +2278,25 @@ function checkBattleOutcome() {
             );
             queueBattleMsg(msgs);
         } else if (b.isGym) {
-            if (b.gymTier === 1) state.gym1Defeated = true;
-            if (b.gymTier === 2) state.gym2Defeated = true;
-            if (b.gymTier === 3) state.gym3Defeated = true;
-            if (b.gymTier === 4) state.gym4Defeated = true;
+            state[`gym${b.gymTier}Defeated`] = true;
 
-            const baseShards = b.gymTier === 4 ? 10 : b.gymTier === 3 ? 7 : b.gymTier === 2 ? 4 : 2;
+            const baseShards = b.gymTier * 2 + (b.gymTier >= 7 ? 2 : 0);
             const echoBonus = (b.isFinalGymOfLoop && state.echoBoss) ? 2 : 0;
             const shardReward = baseShards + echoBonus;
             state.shards += shardReward;
             updateHUD();
+
+            const NEXT_ZONE_CLEAR = {
+                1: `The northern passage to Route 2 (Lv.10-15) & Gym 2: Apex Gym is clear!`,
+                2: `The Astral Gate to Route 3 (Lv.20-25) & Gym 3: Omega Sanctum is clear!`,
+                3: `The Void Gate to Route 4 (Lv.30-35) & Gym 4: Chrono Nexus Citadel is clear!`,
+                4: `The Permafrost Gate to Route 5 (Lv.40-45) & Gym 5: Glacier Fortress is clear!`,
+                5: `The Spire Gate to Route 6 (Lv.50-55) & Gym 6: Tempest Keep is clear!`,
+                6: `The Nebula Gate to Route 7 (Lv.60-65) & Gym 7: Starlight Temple is clear!`,
+                7: `The Abyssal Gate to Route 8 (Lv.70-75) & Gym 8: Eclipse Bastion is clear!`,
+                8: `The Core Gate to Route 9 (Lv.80-85) & Gym 9: Genesis Spire is clear!`,
+                9: `The Infinity Gate to Route 10 (Lv.90-95) & Gym 10: Eternity Throne is clear!`
+            };
 
             if (b.isFinalGymOfLoop) {
                 msgs.push(`🏆 YOU CONQUERED THE FINAL GYM OF LOOP #${state.loop} & EARNED +${shardReward} 💎 CHRONO SHARDS!`);
@@ -2123,20 +2304,9 @@ function checkBattleOutcome() {
                     state.battle = null;
                     openRebirthOverlay();
                 });
-            } else if (b.gymTier === 1) {
-                msgs.push(`🏅 YOU DEFEATED LEADER KAI (+${shardReward} 💎 Shards)! The northern passage to Route 2 (Lv.10-15) & the Apex Gym is clear!`);
-                queueBattleMsg(msgs, () => {
-                    state.battle = null;
-                    state.mode = 'overworld';
-                });
-            } else if (b.gymTier === 2) {
-                msgs.push(`🏅 YOU DEFEATED APEX WARDEN VEX (+${shardReward} 💎 Shards)! The Astral Gate to Route 3 (Lv.20-25) & the Omega Sanctum is clear!`);
-                queueBattleMsg(msgs, () => {
-                    state.battle = null;
-                    state.mode = 'overworld';
-                });
             } else {
-                msgs.push(`🏅 YOU DEFEATED OMEGA SOVEREIGN NYX (+${shardReward} 💎 Shards)! The Void Gate to Route 4 (Lv.30-35) & the Chrono Nexus Citadel is clear!`);
+                const nextInfo = NEXT_ZONE_CLEAR[b.gymTier] || `The northern gate is open!`;
+                msgs.push(`🏅 YOU DEFEATED ${b.trainerName} (+${shardReward} 💎 Shards)! ${nextInfo}`);
                 queueBattleMsg(msgs, () => {
                     state.battle = null;
                     state.mode = 'overworld';
@@ -2160,7 +2330,7 @@ function checkBattleOutcome() {
             queueBattleMsg([`Your partner is out of energy! Warping back to Chrono Sanctuary...`], () => {
                 state.party.forEach(m => m.hp = m.maxHp);
                 state.player = {
-                    x: 9, y: 71, renderX: 9, renderY: 71, fromX: 9, fromY: 71,
+                    x: 9, y: 167, renderX: 9, renderY: 167, fromX: 9, fromY: 167,
                     moving: false, moveProgress: 0, dir: 'up', step: 0
                 };
                 state.battle = null;
@@ -2178,153 +2348,91 @@ function checkBattleOutcome() {
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
+const ZONE_PALETTES = {
+    10: { ground: '#311042', speck1: '#581c87', speck2: '#1e1b4b', accent1: '#facc15', accent2: '#f472b6', borderBg: '#1e1b4b', rock1: '#7e22ce', rock2: '#eab308', rock3: '#fef08a', path: '#a855f7', pathEdge: '#6b21a8', pathStone: '#e9d5ff', grassBase: '#86198f', grassBlade: '#f0abfc', grassTip: '#fef08a', tint: 'rgba(250, 204, 21, 0.14)', particle: '#fef08a', banner: '👑 INFINITY HORIZON (Lv.90-95)' },
+    9:  { ground: '#451a03', speck1: '#78350f', speck2: '#290f02', accent1: '#fb923c', accent2: '#facc15', borderBg: '#290f02', rock1: '#9a3412', rock2: '#ea580c', rock3: '#fed7aa', path: '#d97706', pathEdge: '#92400e', pathStone: '#fde68a', grassBase: '#9a3412', grassBlade: '#fb923c', grassTip: '#fef08a', tint: 'rgba(251, 146, 60, 0.15)', particle: '#fdba74', banner: '🌋 PRIMORDIAL CORE (Lv.80-85)' },
+    8:  { ground: '#0f172a', speck1: '#1e293b', speck2: '#020617', accent1: '#818cf8', accent2: '#38bdf8', borderBg: '#020617', rock1: '#1e1b4b', rock2: '#4338ca', rock3: '#a5b4fc', path: '#334155', pathEdge: '#1e293b', pathStone: '#64748b', grassBase: '#312e81', grassBlade: '#6366f1', grassTip: '#c7d2fe', tint: 'rgba(99, 102, 241, 0.16)', particle: '#a5b4fc', banner: '🌑 UMBRAL ABYSS (Lv.70-75)' },
+    7:  { ground: '#2e1065', speck1: '#4c1d95', speck2: '#170736', accent1: '#f472b6', accent2: '#38bdf8', borderBg: '#170736', rock1: '#6b21a8', rock2: '#c084fc', rock3: '#f5d0fe', path: '#7e22ce', pathEdge: '#581c87', pathStone: '#d8b4fe', grassBase: '#701a75', grassBlade: '#e879f9', grassTip: '#fbcfe8', tint: 'rgba(232, 121, 249, 0.15)', particle: '#f5d0fe', banner: '✨ CELESTIAL NEBULA (Lv.60-65)' },
+    6:  { ground: '#3f3f46', speck1: '#52525b', speck2: '#27272a', accent1: '#facc15', accent2: '#fef08a', borderBg: '#18181b', rock1: '#713f12', rock2: '#ca8a04', rock3: '#fef08a', path: '#a16207', pathEdge: '#713f12', pathStone: '#fde047', grassBase: '#854d0e', grassBlade: '#eab308', grassTip: '#fef9c3', tint: 'rgba(250, 204, 21, 0.14)', particle: '#fef08a', banner: '⚡ THUNDER SPIRE (Lv.50-55)' },
+    5:  { ground: '#0c4a6e', speck1: '#0369a1', speck2: '#082f49', accent1: '#bae6fd', accent2: '#ffffff', borderBg: '#082f49', rock1: '#0284c7', rock2: '#7dd3fc', rock3: '#f0f9ff', path: '#bae6fd', pathEdge: '#7dd3fc', pathStone: '#ffffff', grassBase: '#0369a1', grassBlade: '#38bdf8', grassTip: '#e0f2fe', tint: 'rgba(186, 230, 253, 0.16)', particle: '#ffffff', banner: '❄️ PERMAFROST TUNDRA (Lv.40-45)' },
+    4:  { ground: '#1e1035', speck1: '#2e1065', speck2: '#0f0720', accent1: '#f43f5e', accent2: '#c084fc', borderBg: '#0f0720', rock1: '#4c1d95', rock2: '#a855f7', rock3: '#f43f5e', path: '#6b21a8', pathEdge: '#4c1d95', pathStone: '#9333ea', grassBase: '#701a75', grassBlade: '#d946ef', grassTip: '#fda4af', tint: 'rgba(217, 70, 239, 0.14)', particle: '#f5d0fe', banner: '🌀 CHRONO VOID (Lv.30-35)' },
+    3:  { ground: '#1e293b', speck1: '#334155', speck2: '#0f172a', accent1: '#e0f2fe', accent2: '#38bdf8', borderBg: '#0f172a', rock1: '#0369a1', rock2: '#38bdf8', rock3: '#e0f2fe', path: '#94a3b8', pathEdge: '#64748b', pathStone: '#cbd5e1', grassBase: '#1d4ed8', grassBlade: '#38bdf8', grassTip: '#e0f2fe', tint: 'rgba(56, 189, 248, 0.14)', particle: '#e0f2fe', banner: '💎 ASTRAL BASIN (Lv.20-25)' },
+    2:  { ground: '#44272b', speck1: '#5c3438', speck2: '#29171a', accent1: '#f97316', accent2: '#dc2626', borderBg: '#29171a', rock1: '#1c1917', rock2: '#44403c', rock3: '#ea580c', path: '#78716c', pathEdge: '#57534e', pathStone: '#a8a29e', grassBase: '#9a3412', grassBlade: '#f97316', grassTip: '#fde047', tint: 'rgba(249, 115, 22, 0.15)', particle: '#fb923c', banner: '🌋 MAGMA RIFT (Lv.10-15)' },
+    1:  { ground: '#48a848', speck1: '#58b850', speck2: '#389038', accent1: '#fef08a', accent2: '#ffffff', borderBg: '#389038', rock1: '#14532d', rock2: '#15803d', rock3: '#22c55e', path: '#e7d5a8', pathEdge: '#c8b27c', pathStone: '#d4c08e', grassBase: '#15803d', grassBlade: '#22c55e', grassTip: '#86efac', tint: null, particle: '#bbf7d0', banner: '🌿 VERDANT MEADOW (Lv.1-5)' }
+};
+
 function drawTile(tx, ty, px, py) {
     const t = WORLD_MAP[ty][tx];
     const hash = ((tx * 73856093) ^ (ty * 19349663)) >>> 0;
-    const isGateOpen =
-        (t === 9 && state.loop >= 2) ||
-        (t === 10 && state.loop >= 3) ||
-        (t === 12 && state.loop >= 4);
-
-    const zone = ty <= 15 ? 'void' : ty <= 31 ? 'astral' : ty <= 47 ? 'volcanic' : 'meadow';
+    const reqLoop = GATE_LOOP_REQ[t];
+    const isGateOpen = Boolean(reqLoop && state.loop >= reqLoop);
+    const zoneTier = getZoneTierByY(ty);
+    const zp = ZONE_PALETTES[zoneTier] || ZONE_PALETTES[1];
 
     if (t === 0 || t === 3 || t === 4 || t === 8 || t === 11 || isGateOpen) {
-        if (zone === 'void') {
-            ctx.fillStyle = '#1e1035';
-            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-            ctx.fillStyle = '#2e1065';
-            ctx.fillRect(px + (hash % 12) + 2, py + ((hash >> 3) % 12) + 2, 3, 3);
-            ctx.fillStyle = '#0f0720';
-            ctx.fillRect(px + ((hash >> 5) % 14) + 4, py + ((hash >> 7) % 14) + 4, 2, 2);
-            if (t === 0 && (hash % 6 === 0)) {
-                const riftCol = Math.sin(state.tick * 0.14 + tx + ty) > 0 ? '#f43f5e' : '#c084fc';
-                ctx.fillStyle = riftCol;
-                ctx.fillRect(px + 7, py + 8, 9, 2);
-                ctx.fillRect(px + 10, py + 5, 2, 8);
-            }
-        } else if (zone === 'volcanic') {
-            ctx.fillStyle = '#44272b';
-            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-            ctx.fillStyle = '#5c3438';
-            ctx.fillRect(px + (hash % 12) + 2, py + ((hash >> 3) % 12) + 2, 3, 2);
-            ctx.fillStyle = '#29171a';
-            ctx.fillRect(px + ((hash >> 5) % 14) + 4, py + ((hash >> 7) % 14) + 4, 2, 2);
-            if (t === 0 && (hash % 6 === 0)) {
-                const glow = Math.sin(state.tick * 0.1 + tx) > 0 ? '#f97316' : '#dc2626';
-                ctx.fillStyle = glow;
-                ctx.fillRect(px + 6, py + 9, 8, 2);
-                ctx.fillRect(px + 12, py + 11, 5, 2);
-            }
-        } else if (zone === 'astral') {
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-            ctx.fillStyle = '#334155';
-            ctx.fillRect(px + (hash % 12) + 2, py + ((hash >> 3) % 12) + 2, 3, 3);
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(px + ((hash >> 5) % 14) + 4, py + ((hash >> 7) % 14) + 4, 2, 2);
-            if (t === 0 && (hash % 6 === 0)) {
-                const glint = Math.sin(state.tick * 0.12 + tx + ty) > 0 ? '#e0f2fe' : '#38bdf8';
-                ctx.fillStyle = glint;
-                ctx.fillRect(px + 8, py + 6, 3, 6);
-                ctx.fillRect(px + 13, py + 12, 3, 5);
-            }
-        } else {
-            ctx.fillStyle = '#48a848';
-            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-            ctx.fillStyle = '#58b850';
-            ctx.fillRect(px + (hash % 12) + 2, py + ((hash >> 3) % 12) + 2, 2, 2);
-            ctx.fillStyle = '#389038';
-            ctx.fillRect(px + ((hash >> 5) % 14) + 4, py + ((hash >> 7) % 14) + 4, 2, 1);
+        ctx.fillStyle = zp.ground;
+        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+        ctx.fillStyle = zp.speck1;
+        ctx.fillRect(px + (hash % 12) + 2, py + ((hash >> 3) % 12) + 2, 3, 2);
+        ctx.fillStyle = zp.speck2;
+        ctx.fillRect(px + ((hash >> 5) % 14) + 4, py + ((hash >> 7) % 14) + 4, 2, 2);
 
-            if (t === 0 && (hash % 7 === 0)) {
-                const sway = Math.sin(state.tick * 0.07 + tx) > 0 ? 1 : 0;
-                ctx.fillStyle = '#fef08a';
-                ctx.fillRect(px + 6 + sway, py + 7, 3, 3);
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(px + 15 - sway, py + 15, 3, 3);
-                ctx.fillStyle = '#f97316';
-                ctx.fillRect(px + 7 + sway, py + 8, 1, 1);
-                ctx.fillRect(px + 16 - sway, py + 16, 1, 1);
-            }
+        if (t === 0 && (hash % 6 === 0)) {
+            const glint = Math.sin(state.tick * 0.1 + tx + ty) > 0 ? zp.accent1 : zp.accent2;
+            ctx.fillStyle = glint;
+            ctx.fillRect(px + 7, py + 8, 3, 3);
+            ctx.fillRect(px + 14, py + 14, 3, 3);
         }
     }
 
     if (t === 1) {
-        if (zone === 'void') {
-            ctx.fillStyle = '#0f0720';
-            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-            ctx.fillStyle = '#4c1d95';
-            ctx.fillRect(px + 5, py + 4, 14, 17);
-            ctx.fillStyle = '#a855f7';
-            ctx.fillRect(px + 8, py + 2, 8, 14);
-            ctx.fillStyle = '#f43f5e';
-            ctx.fillRect(px + 10, py + 6, 4, 6);
-        } else if (zone === 'volcanic') {
-            ctx.fillStyle = '#29171a';
-            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-            ctx.fillStyle = '#1c1917';
-            ctx.fillRect(px + 3, py + 6, 18, 16);
-            ctx.fillStyle = '#44403c';
-            ctx.fillRect(px + 6, py + 2, 12, 14);
-            ctx.fillStyle = '#ea580c';
-            ctx.fillRect(px + 10, py + 8, 3, 8);
-            ctx.fillStyle = '#facc15';
-            ctx.fillRect(px + 11, py + 10, 1, 4);
-        } else if (zone === 'astral') {
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-            ctx.fillStyle = '#0369a1';
-            ctx.fillRect(px + 4, py + 5, 16, 17);
-            ctx.fillStyle = '#38bdf8';
-            ctx.fillRect(px + 7, py + 2, 10, 15);
-            ctx.fillStyle = '#e0f2fe';
-            ctx.fillRect(px + 9, py + 4, 3, 8);
-        } else {
+        if (zoneTier === 1) {
             ctx.fillStyle = '#389038';
             ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
             ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
             ctx.fillRect(px + 3, py + 18, 18, 5);
             ctx.fillStyle = '#78350f';
             ctx.fillRect(px + 9, py + 16, 6, 6);
-            ctx.fillStyle = '#451a03';
-            ctx.fillRect(px + 13, py + 16, 2, 6);
             ctx.fillStyle = '#14532d';
             ctx.fillRect(px + 2, py + 11, 20, 7);
-            ctx.fillStyle = '#166534';
-            ctx.fillRect(px + 3, py + 10, 18, 6);
             ctx.fillStyle = '#15803d';
             ctx.fillRect(px + 4, py + 5, 16, 7);
             ctx.fillStyle = '#22c55e';
             ctx.fillRect(px + 7, py + 1, 10, 6);
             ctx.fillStyle = '#4ade80';
             ctx.fillRect(px + 9, py + 2, 5, 3);
+        } else {
+            ctx.fillStyle = zp.borderBg;
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            ctx.fillStyle = zp.rock1;
+            ctx.fillRect(px + 4, py + 5, 16, 17);
+            ctx.fillStyle = zp.rock2;
+            ctx.fillRect(px + 7, py + 2, 10, 15);
+            ctx.fillStyle = zp.rock3;
+            ctx.fillRect(px + 9, py + 5, 4, 7);
         }
     } else if (t === 2) {
-        ctx.fillStyle = zone === 'void' ? '#6b21a8' : zone === 'volcanic' ? '#78716c' : zone === 'astral' ? '#94a3b8' : '#e7d5a8';
+        ctx.fillStyle = zp.path;
         ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-        ctx.fillStyle = zone === 'void' ? '#4c1d95' : zone === 'volcanic' ? '#57534e' : zone === 'astral' ? '#64748b' : '#c8b27c';
+        ctx.fillStyle = zp.pathEdge;
         if (ty > 0 && WORLD_MAP[ty - 1][tx] !== 2) ctx.fillRect(px, py, TILE_SIZE, 2);
         if (ty < MAP_H - 1 && WORLD_MAP[ty + 1][tx] !== 2) ctx.fillRect(px, py + TILE_SIZE - 2, TILE_SIZE, 2);
         if (tx > 0 && WORLD_MAP[ty][tx - 1] !== 2) ctx.fillRect(px, py, 2, TILE_SIZE);
         if (tx < MAP_W - 1 && WORLD_MAP[ty][tx + 1] !== 2) ctx.fillRect(px + TILE_SIZE - 2, py, 2, TILE_SIZE);
-        ctx.fillStyle = zone === 'void' ? '#9333ea' : zone === 'volcanic' ? '#a8a29e' : zone === 'astral' ? '#cbd5e1' : '#d4c08e';
+        ctx.fillStyle = zp.pathStone;
         ctx.fillRect(px + 4, py + 5, 4, 3);
         ctx.fillRect(px + 14, py + 14, 5, 3);
     } else if (t === 3) {
         const sway = Math.round(Math.sin(state.tick * 0.06 + tx * 0.9 + ty * 0.5));
-        const baseCol  = zone === 'void' ? '#701a75' : zone === 'volcanic' ? '#9a3412' : zone === 'astral' ? '#1d4ed8' : '#15803d';
-        const bladeCol = zone === 'void' ? '#d946ef' : zone === 'volcanic' ? '#f97316' : zone === 'astral' ? '#38bdf8' : '#22c55e';
-        const tipCol   = zone === 'void' ? '#fda4af' : zone === 'volcanic' ? '#fde047' : zone === 'astral' ? '#e0f2fe' : '#86efac';
-
-        ctx.fillStyle = baseCol;
+        ctx.fillStyle = zp.grassBase;
         ctx.fillRect(px + 2, py + 7, 20, 15);
-        ctx.fillStyle = bladeCol;
+        ctx.fillStyle = zp.grassBlade;
         for (let i = 0; i < 4; i++) {
             const bx = px + 3 + i * 5 + sway;
             ctx.fillRect(bx, py + 4, 3, 14);
-            ctx.fillStyle = tipCol;
+            ctx.fillStyle = zp.grassTip;
             ctx.fillRect(bx, py + 4, 1, 5);
-            ctx.fillStyle = bladeCol;
+            ctx.fillStyle = zp.grassBlade;
         }
     } else if (t === 4) {
         const pulse = Math.sin(state.tick * 0.1) * 0.25 + 0.75;
@@ -2335,14 +2443,14 @@ function drawTile(tx, ty, px, py) {
         ctx.fillStyle = '#ecfdf5';
         ctx.fillRect(px + 10, py + 6, 4, 12);
         ctx.fillRect(px + 6, py + 10, 12, 4);
-    } else if (t === 5 || (t === 9 && state.loop < 2) || (t === 10 && state.loop < 3) || (t === 12 && state.loop < 4)) {
-        const isBarrier = t === 9 || t === 10 || t === 12;
-        ctx.fillStyle = t === 12 ? '#881337' : t === 10 ? '#164e63' : t === 9 ? '#4c1d95' : '#312e81';
+    } else if (t === 5 || (reqLoop && !isGateOpen)) {
+        const isBarrier = Boolean(reqLoop);
+        ctx.fillStyle = isBarrier ? '#581c87' : '#312e81';
         ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-        ctx.strokeStyle = t === 12 ? '#fb7185' : t === 10 ? '#38bdf8' : t === 9 ? '#c084fc' : '#6366f1';
+        ctx.strokeStyle = isBarrier ? '#f59e0b' : '#6366f1';
         ctx.lineWidth = 1;
         ctx.strokeRect(px + 1.5, py + 1.5, TILE_SIZE - 3, TILE_SIZE - 3);
-        ctx.fillStyle = isBarrier ? (t === 12 ? '#be123c' : t === 10 ? '#0e7490' : '#7e22ce') : '#4338ca';
+        ctx.fillStyle = isBarrier ? '#9333ea' : '#4338ca';
         ctx.fillRect(px + 4, py + 4, TILE_SIZE - 8, 5);
     } else if (t === 6 || isGateOpen) {
         ctx.fillStyle = '#1e293b';
@@ -2350,7 +2458,7 @@ function drawTile(tx, ty, px, py) {
         ctx.strokeStyle = '#334155';
         ctx.strokeRect(px + 0.5, py + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
         if (tx === 9 || tx === 10) {
-            ctx.fillStyle = t === 12 ? '#be123c' : t === 10 ? '#0284c7' : t === 9 ? '#6d28d9' : '#991b1b';
+            ctx.fillStyle = isGateOpen ? '#7e22ce' : '#991b1b';
             ctx.fillRect(px + 2, py, TILE_SIZE - 4, TILE_SIZE);
             ctx.fillStyle = '#f59e0b';
             ctx.fillRect(px + 2, py, 2, TILE_SIZE);
@@ -2468,12 +2576,10 @@ function drawOverworld() {
     );
 
     if (WORLD_MAP[state.player.y][state.player.x] === 3) {
-        const py = state.player.y;
-        const baseOverlay  = py <= 15 ? '#701a75' : py <= 31 ? '#1d4ed8' : py <= 47 ? '#9a3412' : '#15803d';
-        const bladeOverlay = py <= 15 ? '#d946ef' : py <= 31 ? '#38bdf8' : py <= 47 ? '#f97316' : '#22c55e';
-        ctx.fillStyle = baseOverlay;
+        const zp = ZONE_PALETTES[getZoneTierByY(state.player.y)] || ZONE_PALETTES[1];
+        ctx.fillStyle = zp.grassBase;
         ctx.fillRect(pRenderPx + 2, pRenderPy + 15, 20, 7);
-        ctx.fillStyle = bladeOverlay;
+        ctx.fillStyle = zp.grassBlade;
         ctx.fillRect(pRenderPx + 4, pRenderPy + 13, 3, 8);
         ctx.fillRect(pRenderPx + 11, pRenderPy + 13, 3, 8);
         ctx.fillRect(pRenderPx + 17, pRenderPy + 13, 3, 8);
@@ -2481,74 +2587,25 @@ function drawOverworld() {
 
     ctx.restore();
 
-    if (state.player.y <= 15) {
+    if (state.player.y <= 160) {
         const gType = getGymType();
-        ctx.fillStyle = 'rgba(217, 70, 239, 0.14)';
+        const zoneTier = getZoneTierByY(state.player.y);
+        const zp = ZONE_PALETTES[zoneTier] || ZONE_PALETTES[1];
+        ctx.fillStyle = zp.tint || TYPES[gType].tint;
         ctx.fillRect(0, 0, 480, 320);
 
-        ctx.fillStyle = '#f5d0fe';
-        for (let i = 0; i < 16; i++) {
-            const vx = (i * 83 + Math.sin(state.tick * 0.05 + i) * 24 + 480) % 480;
-            const vy = (i * 59 - state.tick * 0.9 + 3200) % 320;
-            ctx.fillRect(vx, vy, 2, 2);
-        }
-
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-        ctx.fillRect(8, 8, 255, 22);
-        ctx.fillStyle = '#e879f9';
-        ctx.font = 'bold 10px Inter, sans-serif';
-        ctx.fillText(`🌀 CHRONO VOID (Lv.30-35) • ${TYPES[gType].icon} ${gType}`, 14, 23);
-    } else if (state.player.y <= 31) {
-        const gType = getGymType();
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
-        ctx.fillRect(0, 0, 480, 320);
-
-        ctx.fillStyle = '#e0f2fe';
+        ctx.fillStyle = zp.particle;
         for (let i = 0; i < 14; i++) {
-            const mx = (i * 73 + Math.sin(state.tick * 0.03 + i) * 20 + 480) % 480;
-            const my = (i * 53 - state.tick * 0.6 + 3200) % 320;
-            ctx.fillRect(mx, my, 2, 2);
+            const px = (i * 83 + Math.sin(state.tick * 0.04 + i) * 20 + 480) % 480;
+            const py = (i * 59 - state.tick * 0.75 + 3200) % 320;
+            ctx.fillRect(px, py, 2, 2);
         }
 
         ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-        ctx.fillRect(8, 8, 255, 22);
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(8, 8, 285, 22);
+        ctx.fillStyle = zp.particle;
         ctx.font = 'bold 10px Inter, sans-serif';
-        ctx.fillText(`💎 ASTRAL BASIN (Lv.20-25) • ${TYPES[gType].icon} ${gType}`, 14, 23);
-    } else if (state.player.y <= 47) {
-        const gType = getGymType();
-        ctx.fillStyle = 'rgba(249, 115, 22, 0.15)';
-        ctx.fillRect(0, 0, 480, 320);
-
-        ctx.fillStyle = '#fb923c';
-        for (let i = 0; i < 14; i++) {
-            const ex = (i * 89 + Math.cos(state.tick * 0.05 + i) * 18 + 480) % 480;
-            const ey = (i * 61 - state.tick * 1.1 + 3200) % 320;
-            ctx.fillRect(ex, ey, 2, 3);
-        }
-
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-        ctx.fillRect(8, 8, 255, 22);
-        ctx.fillStyle = '#fb923c';
-        ctx.font = 'bold 10px Inter, sans-serif';
-        ctx.fillText(`🌋 MAGMA RIFT (Lv.10-15) • ${TYPES[gType].icon} ${gType}`, 14, 23);
-    } else if (state.player.y <= 64) {
-        const gType = getGymType();
-        ctx.fillStyle = TYPES[gType].tint;
-        ctx.fillRect(0, 0, 480, 320);
-
-        ctx.fillStyle = '#bbf7d0';
-        for (let i = 0; i < 10; i++) {
-            const px = (i * 97 + state.tick * 0.5) % 480;
-            const py = (i * 67 + Math.sin(state.tick * 0.04 + i) * 15 + 320) % 320;
-            ctx.fillRect(px, py, 3, 2);
-        }
-
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-        ctx.fillRect(8, 8, 250, 22);
-        ctx.fillStyle = '#4ade80';
-        ctx.font = 'bold 10px Inter, sans-serif';
-        ctx.fillText(`🌿 VERDANT MEADOW (Lv.1-5) • ${TYPES[gType].icon} ${gType}`, 14, 23);
+        ctx.fillText(`${zp.banner} • ${TYPES[gType].icon} ${gType}`, 14, 23);
     } else {
         ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
         ctx.fillRect(8, 8, 145, 22);
@@ -2660,7 +2717,8 @@ function drawBattle() {
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '10px Inter, sans-serif';
     const legacyPct = Math.round((pMon.legacyMult - 1) * 100);
-    ctx.fillText(`HP ${pMon.hp}/${pMon.maxHp} • Stg ${pStage}/10${legacyPct > 0 ? ` (+${legacyPct}%)` : ''}`, 258, 181);
+    const guardTag = b.guardCharged ? ' • 🛡️+25%' : '';
+    ctx.fillText(`HP ${pMon.hp}/${pMon.maxHp} • Stg ${pStage}/10${legacyPct > 0 ? ` (+${legacyPct}%)` : ''}${guardTag}`, 258, 181);
 
     const xpPct = Math.min(1, pMon.xp / pMon.nextXp);
     ctx.fillStyle = '#1e293b';
@@ -2679,18 +2737,23 @@ function drawBattle() {
         drawWrappedText(b.msgQueue[0] || '', 22, 242, 435, 20, '#f8fafc', 'bold 13px Inter, sans-serif');
         ctx.fillStyle = '#fbbf24';
         ctx.font = 'bold 11px Inter, sans-serif';
-        ctx.fillText('▼ PRESS A / SPACE', 345, 302);
+        ctx.fillText('▼ [A / SPACE]', 380, 300);
     } else if (b.phase === 'menu') {
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = 'bold 13px Inter, sans-serif';
-        ctx.fillText(`What will ${pMon.name} do?`, 22, 244);
+        drawWrappedText(`What will ${pMon.name} do?`, 20, 244, 195, 18, '#cbd5e1', 'bold 12px Inter, sans-serif');
 
-        const opts = ['⚔️ FIGHT', '💚 HEAL 10-40%', '🔄 SQUAD', '🏃 RUN'];
+        const healLabel = b.healCharges <= 0
+            ? '🚫 HEAL (0/3)'
+            : b.healCooldown > 0
+            ? `⏳ HEAL (${b.healCooldown}T)`
+            : `💚 HEAL (${b.healCharges}/3)`;
+        const guardLabel = b.guardCharged ? '🛡️ GUARD (+25%)' : '🛡️ GUARD';
+        const opts = ['⚔️ FIGHT', healLabel, guardLabel, '🏃 RUN'];
         opts.forEach((label, i) => {
             const ox = 224 + (i % 2) * 116;
             const oy = 244 + Math.floor(i / 2) * 34;
             const selected = b.cursor === i;
-            ctx.fillStyle = selected ? '#fbbf24' : '#f8fafc';
+            const isHealDisabled = i === 1 && (b.healCharges <= 0 || b.healCooldown > 0);
+            ctx.fillStyle = selected ? '#fbbf24' : isHealDisabled ? '#64748b' : (i === 2 && b.guardCharged) ? '#38bdf8' : '#f8fafc';
             ctx.font = selected ? 'bold 11px Inter, sans-serif' : '600 11px Inter, sans-serif';
             ctx.fillText(`${selected ? '▶ ' : '  '}${label}`, ox, oy);
         });
@@ -2840,7 +2903,7 @@ function handleInput(action) {
                     b.cursor = Math.min(pMon.lastMoveIdx || 0, pMon.moves.length - 1);
                 }
                 else if (b.cursor === 1) attemptHealChance();
-                else if (b.cursor === 2) switchBattleCreature();
+                else if (b.cursor === 2) attemptGuardBrace();
                 else if (b.cursor === 3) attemptRun();
             }
             return;
