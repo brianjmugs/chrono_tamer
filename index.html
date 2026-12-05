@@ -32,96 +32,68 @@
             background: #0f172a;
         }
 
-        /* Responsive Layout: Portrait stacks controls below; Landscape places large controls on Left & Right of center screen */
-        .game-arena {
+        /* Side-Flanked Handheld Mobile Layout */
+        .play-deck {
             flex: 1;
             min-height: 0;
             width: 100%;
             display: flex;
             flex-direction: column;
-            background: #070a12;
+            background: #090d16;
         }
-        .screen-center {
-            position: relative;
-            flex: 1;
-            min-width: 0;
-            min-height: 0;
+        .ctrl-left, .ctrl-right {
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #020617;
-            overflow: hidden;
+            background: #0b101d;
+            border-color: #1e293b;
         }
-        .controls-wrapper {
+        .mobile-ctrl-row {
             display: flex;
-            flex-direction: row;
-            align-items: center;
+            width: 100%;
             justify-content: space-between;
+            align-items: center;
             padding: 10px 18px;
             background: #090d16;
             border-top: 1px solid #1e293b;
             shrink: 0;
         }
-        .ctrl-side {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
 
-        @media (orientation: landscape) and (min-width: 560px) {
-            .game-arena {
+        @media (orientation: landscape), (min-width: 768px) {
+            .play-deck {
                 flex-direction: row;
                 align-items: stretch;
             }
-            .controls-wrapper {
-                display: contents;
-            }
             .ctrl-left {
-                order: 1;
-                width: clamp(148px, 23vw, 220px);
+                width: 158px;
                 border-right: 1px solid #1e293b;
-                background: linear-gradient(90deg, #090d16 0%, #0d1322 100%);
-                padding: 12px;
-            }
-            .screen-center {
-                order: 2;
-                flex: 1;
-                border-left: 2px solid #1e293b;
-                border-right: 2px solid #1e293b;
+                padding: 8px;
             }
             .ctrl-right {
-                order: 3;
-                width: clamp(148px, 23vw, 220px);
+                width: 158px;
                 border-left: 1px solid #1e293b;
-                background: linear-gradient(270deg, #090d16 0%, #0d1322 100%);
-                padding: 12px;
+                padding: 8px;
+            }
+            .mobile-ctrl-row {
+                display: none;
             }
         }
 
-        /* Large Touch Controls */
-        .dpad-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 4px;
-            width: 136px;
-            height: 136px;
-        }
-        @media (orientation: landscape) and (min-width: 560px) {
-            .dpad-grid {
-                width: min(176px, 20vw);
-                height: min(176px, 20vw);
-                gap: 5px;
+        @media (orientation: portrait) and (max-width: 767px) {
+            .ctrl-left, .ctrl-right {
+                display: none;
             }
         }
+
+        /* Oversized Responsive Touch Controls */
         .dpad-btn {
             background: rgba(30, 41, 59, 0.95);
             border: 2px solid #475569;
             box-shadow: 0 4px 0 #020617;
             transition: transform 0.05s, background 0.1s;
-            font-size: 1.25rem;
         }
         .dpad-btn:active, .dpad-btn.pressed {
-            transform: translateY(3px);
+            transform: translateY(2px);
             box-shadow: 0 1px 0 #020617;
             background: #64748b;
         }
@@ -130,7 +102,7 @@
             transition: transform 0.05s;
         }
         .action-btn:active, .action-btn.pressed {
-            transform: translateY(4px);
+            transform: translateY(3px);
             box-shadow: 0 1px 0 #4c0519;
         }
     </style>
@@ -138,7 +110,7 @@
 <body>
 
     <!-- Top Compact Status Bar -->
-    <header class="w-full bg-slate-950/95 border-b border-slate-800 px-2.5 py-1 flex flex-wrap items-center justify-between gap-1.5 shrink-0 z-10">
+    <header class="w-full bg-slate-950/95 border-b border-slate-800 px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5 shrink-0 z-10">
         <div class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
             <span class="font-pixel text-[9px] sm:text-xs text-indigo-200 tracking-wider">CHRONO TAMER</span>
@@ -164,62 +136,81 @@
         </div>
     </header>
 
-    <!-- Main Handheld Split-Layout: Left D-Pad | Center Game Screen | Right A/B Buttons -->
-    <div class="game-arena">
-        <!-- Center Game Viewport -->
-        <main class="screen-center">
+    <!-- Side-Flanked Handheld Play Deck -->
+    <div class="play-deck">
+        <!-- Left Large D-Pad Wing (Landscape / Desktop) -->
+        <aside class="ctrl-left shrink-0">
+            <div class="grid grid-cols-3 gap-1.5 w-36 h-36">
+                <div></div>
+                <button data-dir="up" class="dpad-btn rounded-t-2xl flex items-center justify-center text-slate-100 font-bold text-xl">▲</button>
+                <div></div>
+                <button data-dir="left" class="dpad-btn rounded-l-2xl flex items-center justify-center text-slate-100 font-bold text-xl">◀</button>
+                <div class="bg-slate-900/90 rounded-md border border-slate-700"></div>
+                <button data-dir="right" class="dpad-btn rounded-r-2xl flex items-center justify-center text-slate-100 font-bold text-xl">▶</button>
+                <div></div>
+                <button data-dir="down" class="dpad-btn rounded-b-2xl flex items-center justify-center text-slate-100 font-bold text-xl">▼</button>
+                <div></div>
+            </div>
+        </aside>
+
+        <!-- Center Game Screen -->
+        <main class="relative flex-1 min-w-0 min-h-0 flex items-center justify-center bg-slate-950 overflow-hidden">
             <canvas id="gameCanvas" width="480" height="320"></canvas>
 
             <!-- HTML Overlay for Starter Choice / Rebirth Altar / Party Inspection -->
-            <div id="overlay-modal" class="hidden absolute inset-0 bg-slate-950/94 backdrop-blur-sm p-3 sm:p-5 flex flex-col justify-between overflow-y-auto z-20">
+            <div id="overlay-modal" class="hidden absolute inset-0 bg-slate-950/95 backdrop-blur-sm p-3 sm:p-5 flex flex-col justify-between overflow-y-auto z-20">
                 <!-- Injected dynamically -->
             </div>
         </main>
 
-        <!-- Controls Wrapper (Bottom row in Portrait; Flanks Left & Right in Landscape) -->
-        <div class="controls-wrapper">
-            <!-- Left Control Deck: Large D-Pad -->
-            <div class="ctrl-side ctrl-left">
-                <div class="dpad-grid shrink-0">
-                    <div></div>
-                    <button id="pad-up" class="dpad-btn rounded-t-2xl flex items-center justify-center text-slate-100 font-bold">▲</button>
-                    <div></div>
-                    <button id="pad-left" class="dpad-btn rounded-l-2xl flex items-center justify-center text-slate-100 font-bold">◀</button>
-                    <div class="bg-slate-900/90 rounded-md border border-slate-800 flex items-center justify-center">
-                        <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
-                    </div>
-                    <button id="pad-right" class="dpad-btn rounded-r-2xl flex items-center justify-center text-slate-100 font-bold">▶</button>
-                    <div></div>
-                    <button id="pad-down" class="dpad-btn rounded-b-2xl flex items-center justify-center text-slate-100 font-bold">▼</button>
-                    <div></div>
-                </div>
+        <!-- Right Large Action Buttons Wing (Landscape / Desktop) -->
+        <aside class="ctrl-right shrink-0 flex-col gap-4">
+            <div class="flex flex-col items-center">
+                <button data-act="a" class="action-btn w-16 h-16 rounded-full bg-rose-600 border-2 border-rose-950 font-pixel text-base text-white flex items-center justify-center">A</button>
+                <span class="text-[10px] font-bold text-slate-300 mt-1">ACT (HOLD)</span>
             </div>
+            <div class="flex flex-col items-center">
+                <button data-act="b" class="action-btn w-14 h-14 rounded-full bg-rose-800 border-2 border-rose-950 font-pixel text-sm text-white flex items-center justify-center">B</button>
+                <span class="text-[10px] font-bold text-slate-400 mt-1">BACK</span>
+            </div>
+        </aside>
+    </div>
 
-            <!-- Right Control Deck: Large A & B Action Buttons -->
-            <div class="ctrl-side ctrl-right">
-                <div class="flex items-center gap-4 sm:gap-5 shrink-0">
-                    <div class="flex flex-col items-center mt-8">
-                        <button id="btn-b" class="action-btn w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-rose-700 border-2 border-rose-950 font-pixel text-base sm:text-lg text-white flex items-center justify-center">B</button>
-                        <span class="text-[10px] font-bold text-slate-400 mt-1.5 tracking-wider">BACK</span>
-                    </div>
-                    <div class="flex flex-col items-center -mt-6">
-                        <button id="btn-a" class="action-btn w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-rose-600 border-2 border-rose-950 font-pixel text-base sm:text-lg text-white flex items-center justify-center">A</button>
-                        <span class="text-[10px] font-bold text-slate-400 mt-1.5 tracking-wider">ACT / HOLD</span>
-                    </div>
-                </div>
+    <!-- Portrait Mobile Controls Row (Shown only when phone is held vertically) -->
+    <div class="mobile-ctrl-row">
+        <div class="grid grid-cols-3 gap-1 w-32 h-32">
+            <div></div>
+            <button data-dir="up" class="dpad-btn rounded-t-xl flex items-center justify-center text-slate-100 font-bold text-lg">▲</button>
+            <div></div>
+            <button data-dir="left" class="dpad-btn rounded-l-xl flex items-center justify-center text-slate-100 font-bold text-lg">◀</button>
+            <div class="bg-slate-900 rounded border border-slate-800"></div>
+            <button data-dir="right" class="dpad-btn rounded-r-xl flex items-center justify-center text-slate-100 font-bold text-lg">▶</button>
+            <div></div>
+            <button data-dir="down" class="dpad-btn rounded-b-xl flex items-center justify-center text-slate-100 font-bold text-lg">▼</button>
+            <div></div>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <div class="flex flex-col items-center mt-5">
+                <button data-act="b" class="action-btn w-14 h-14 rounded-full bg-rose-800 border-2 border-rose-950 font-pixel text-sm text-white flex items-center justify-center">B</button>
+                <span class="text-[9px] font-bold text-slate-400 mt-1">BACK</span>
+            </div>
+            <div class="flex flex-col items-center -mt-3">
+                <button data-act="a" class="action-btn w-16 h-16 rounded-full bg-rose-600 border-2 border-rose-950 font-pixel text-base text-white flex items-center justify-center">A</button>
+                <span class="text-[9px] font-bold text-slate-300 mt-1">ACT</span>
             </div>
         </div>
     </div>
 
-    <!-- Compact Mini Party Bar -->
-    <footer class="w-full bg-slate-900/95 border-t border-slate-800 px-2.5 py-1 flex items-center justify-between gap-2 shrink-0 z-10">
+    <!-- Mini Party Bar -->
+    <div class="w-full bg-slate-900/95 border-t border-slate-800 px-2.5 py-1 flex items-center justify-between gap-2 shrink-0">
         <div id="hud-party" class="flex items-center gap-1.5 overflow-x-auto py-0.5">
             <!-- Mini party pills rendered here -->
         </div>
-        <button onclick="openPartyOverlay()" class="shrink-0 px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-pixel text-[9px] text-white tracking-wider shadow">
+        <button onclick="openPartyOverlay()" class="shrink-0 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-pixel text-[9px] text-white tracking-wider shadow">
             SQUAD [P]
         </button>
-    </footer>
+    </div>
 
 <script>
 // ============================================================================
@@ -271,22 +262,28 @@ function toggleAudio() {
 }
 
 // ============================================================================
-// 2. CREATURE DATABASE, 10-STAGE ANATOMICAL GROWTH & SMOOTH SPRITE RENDERER
+// 2. CREATURE DATABASE (GROVEBEAR 10-STAGE STARTER + 19 WILD ENEMIES)
 // ============================================================================
 const TYPES = {
     Normal:   { icon: '⚪', color: '#cbd5e1', badgeBg: 'bg-slate-800/90 border-slate-400/50 text-slate-200',       tint: 'rgba(203, 213, 225, 0.10)', weatherName: 'Clear Breeze' },
     Fire:     { icon: '🔥', color: '#f97316', badgeBg: 'bg-orange-950/90 border-orange-500/50 text-orange-300', tint: 'rgba(251, 146, 60, 0.14)', weatherName: 'Sunny Heatwave' },
     Water:    { icon: '💧', color: '#38bdf8', badgeBg: 'bg-sky-950/90 border-sky-500/50 text-sky-300',       tint: 'rgba(56, 189, 248, 0.16)', weatherName: 'Drizzling Rain' },
     Grass:    { icon: '🌿', color: '#4ade80', badgeBg: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-300', tint: 'rgba(74, 222, 128, 0.14)', weatherName: 'Pollen Bloom' },
-    Electric: { icon: '⚡', color: '#facc15', badgeBg: 'bg-yellow-950/90 border-yellow-500/50 text-yellow-300', tint: 'rgba(250, 204, 21, 0.14)', weatherName: 'Static Tempest' }
+    Electric: { icon: '⚡', color: '#facc15', badgeBg: 'bg-yellow-950/90 border-yellow-500/50 text-yellow-300', tint: 'rgba(250, 204, 21, 0.14)', weatherName: 'Static Tempest' },
+    Ice:      { icon: '❄️', color: '#7dd3fc', badgeBg: 'bg-cyan-950/90 border-cyan-400/50 text-cyan-200',       tint: 'rgba(125, 211, 252, 0.15)', weatherName: 'Glacial Frost' },
+    Earth:    { icon: '🪨', color: '#d97706', badgeBg: 'bg-amber-950/90 border-amber-500/50 text-amber-300',    tint: 'rgba(217, 119, 6, 0.14)',  weatherName: 'Quake Tremor' },
+    Shadow:   { icon: '🌑', color: '#c084fc', badgeBg: 'bg-purple-950/90 border-purple-500/50 text-purple-300', tint: 'rgba(192, 132, 252, 0.16)', weatherName: 'Eclipse Veil' }
 };
 
 const TYPE_EFFECTIVENESS = {
-    Normal:   { Normal: 1.0, Fire: 1.0, Water: 1.0, Grass: 1.0, Electric: 1.0 },
-    Fire:     { Normal: 1.0, Grass: 2.0, Water: 0.5, Fire: 0.5, Electric: 1.0 },
-    Water:    { Normal: 1.0, Fire: 2.0, Grass: 0.5, Water: 0.5, Electric: 1.0 },
-    Grass:    { Normal: 1.0, Water: 2.0, Fire: 0.5, Grass: 0.5, Electric: 1.0 },
-    Electric: { Normal: 1.0, Water: 2.0, Grass: 0.5, Electric: 0.5, Fire: 1.0 }
+    Normal:   { Normal: 1.0, Fire: 1.0, Water: 1.0, Grass: 1.0, Electric: 1.0, Ice: 1.0, Earth: 1.0, Shadow: 0.5 },
+    Fire:     { Normal: 1.0, Grass: 2.0, Ice: 2.0, Water: 0.5, Fire: 0.5, Earth: 0.5, Electric: 1.0, Shadow: 1.0 },
+    Water:    { Normal: 1.0, Fire: 2.0, Earth: 2.0, Grass: 0.5, Water: 0.5, Ice: 0.5, Electric: 1.0, Shadow: 1.0 },
+    Grass:    { Normal: 1.0, Water: 2.0, Earth: 2.0, Fire: 0.5, Grass: 0.5, Ice: 0.5, Electric: 1.0, Shadow: 1.0 },
+    Electric: { Normal: 1.0, Water: 2.0, Grass: 0.5, Electric: 0.5, Earth: 0.5, Fire: 1.0, Ice: 1.0, Shadow: 1.0 },
+    Ice:      { Normal: 1.0, Grass: 2.0, Earth: 2.0, Fire: 0.5, Water: 0.5, Ice: 0.5, Electric: 1.0, Shadow: 1.0 },
+    Earth:    { Normal: 1.0, Fire: 2.0, Electric: 2.0, Grass: 0.5, Water: 0.5, Ice: 1.0, Earth: 1.0, Shadow: 1.0 },
+    Shadow:   { Normal: 2.0, Shadow: 2.0, Fire: 1.0, Water: 1.0, Grass: 1.0, Electric: 1.0, Ice: 1.0, Earth: 1.0 }
 };
 
 function getTypeMult(moveType, defType) {
@@ -294,350 +291,491 @@ function getTypeMult(moveType, defType) {
 }
 
 const MOVES = {
-    scratch:     { name: 'SCRATCH',     type: 'Normal',   power: 40, kind: 'dmg' },
-    ember:       { name: 'EMBER',       type: 'Fire',     power: 52, kind: 'dmg' },
-    flameWheel:  { name: 'FLAME WHEEL', type: 'Fire',     power: 75, kind: 'dmg' },
-    tackle:      { name: 'TACKLE',      type: 'Normal',   power: 40, kind: 'dmg' },
-    waterGun:    { name: 'WATER GUN',   type: 'Water',    power: 52, kind: 'dmg' },
-    hydroPulse:  { name: 'HYDRO PULSE', type: 'Water',    power: 75, kind: 'dmg' },
-    vineWhip:    { name: 'VINE WHIP',   type: 'Grass',    power: 52, kind: 'dmg' },
-    megaDrain:   { name: 'MEGA DRAIN',  type: 'Grass',    power: 46, kind: 'drain' },
-    leafBlade:   { name: 'LEAF BLADE',  type: 'Grass',    power: 75, kind: 'dmg' },
-    quickZap:    { name: 'QUICK ZAP',   type: 'Electric', power: 42, kind: 'dmg' },
-    spark:       { name: 'THUNDERSHOCK',type: 'Electric', power: 54, kind: 'dmg' },
-    voltStrike:  { name: 'VOLT STRIKE', type: 'Electric', power: 76, kind: 'dmg' }
+    scratch:      { name: 'SCRATCH',      type: 'Normal',   power: 40, kind: 'dmg' },
+    tackle:       { name: 'TACKLE',       type: 'Normal',   power: 40, kind: 'dmg' },
+    ironSlam:     { name: 'IRON SLAM',    type: 'Normal',   power: 72, kind: 'dmg' },
+    ember:        { name: 'EMBER',        type: 'Fire',     power: 52, kind: 'dmg' },
+    flameWheel:   { name: 'FLAME WHEEL',  type: 'Fire',     power: 75, kind: 'dmg' },
+    waterGun:     { name: 'WATER GUN',    type: 'Water',    power: 52, kind: 'dmg' },
+    hydroPulse:   { name: 'HYDRO PULSE',  type: 'Water',    power: 75, kind: 'dmg' },
+    vineWhip:     { name: 'VINE WHIP',    type: 'Grass',    power: 52, kind: 'dmg' },
+    megaDrain:    { name: 'MEGA DRAIN',   type: 'Grass',    power: 46, kind: 'drain' },
+    leafBlade:    { name: 'LEAF BLADE',   type: 'Grass',    power: 75, kind: 'dmg' },
+    quickZap:     { name: 'QUICK ZAP',    type: 'Electric', power: 42, kind: 'dmg' },
+    spark:        { name: 'THUNDERSHOCK', type: 'Electric', power: 54, kind: 'dmg' },
+    voltStrike:   { name: 'VOLT STRIKE',  type: 'Electric', power: 76, kind: 'dmg' },
+    frostBite:    { name: 'FROST BITE',   type: 'Ice',      power: 52, kind: 'dmg' },
+    glacierCrash: { name: 'GLACIER SLAM', type: 'Ice',      power: 75, kind: 'dmg' },
+    mudSlap:      { name: 'BOULDER TOSS', type: 'Earth',    power: 52, kind: 'dmg' },
+    quakeStomp:   { name: 'QUAKE STOMP',  type: 'Earth',    power: 76, kind: 'dmg' },
+    shadowClaw:   { name: 'SHADOW CLAW',  type: 'Shadow',   power: 54, kind: 'dmg' },
+    eclipseFang:  { name: 'ECLIPSE FANG', type: 'Shadow',   power: 76, kind: 'dmg' }
 };
 
 const STAGE_TITLES = [
-    'Hatchling', 'Sprout', 'Fledgling', 'Juvenile', 'Adept',
+    'Baby / Kit', 'Youngling', 'Juvenile', 'Adolescent', 'Adept',
     'Vanguard', 'Champion', 'Behemoth', 'Sovereign', 'Apex Titan'
 ];
 
+// External Pixel-Art Sprite Assets for the 10 Bear Evolution Stages (assets/stage_01.png .. assets/stage_10.png)
+const BEAR_ASSET_PATHS = {
+    1: ['assets/stage_01.png', 'stage_01.png'],
+    2: ['assets/stage_02.png', 'stage_02.png'],
+    3: ['assets/stage_03.png', 'stage_03.png'],
+    4: ['assets/stage_04.png', 'stage_04.png'],
+    5: ['assets/stage_05.png', 'stage_05.png'],
+    6: ['assets/stage_06.png', 'stage_06.png'],
+    7: ['assets/stage_07.png', 'stage_07.png'],
+    8: ['assets/stage_08.png', 'stage_08.png'],
+    9: ['assets/stage_09.png', 'stage_09.png'],
+    10: ['assets/stage_10.png', 'stage_10.png']
+};
+
+const spriteCache = {};
+const bearExternalImages = {};
+for (let s = 1; s <= 10; s++) {
+    const img = new Image();
+    const candidates = BEAR_ASSET_PATHS[s];
+    let candidateIdx = 0;
+    img.src = candidates[0];
+    img.onload = () => {
+        img._loadedOk = true;
+        Object.keys(spriteCache).forEach(k => {
+            if (k.startsWith('verdant_')) delete spriteCache[k];
+        });
+        // Refresh starter/party/rebirth modal if currently open so the uploaded PNG appears immediately
+        if (typeof state !== 'undefined' && state.mode === 'starter') {
+            showStarterOverlay();
+        }
+    };
+    img.onerror = () => {
+        candidateIdx += 1;
+        if (candidateIdx < candidates.length) {
+            img.src = candidates[candidateIdx];
+        }
+    };
+    bearExternalImages[s] = img;
+}
+
 const SPECIES = {
-    ignisaur: {
-        id: 'ignisaur', name: 'IGNISAUR', type: 'Fire', archetype: 'drake',
-        hp: 46, atk: 54, def: 44, spd: 52,
-        palette: ['#f97316', '#fde047', '#dc2626', '#1e293b'],
-        moves: ['scratch', 'ember', 'flameWheel'],
-        stageNames: ['Emberling', 'Cinderpup', 'Kindleclaw', 'Pyredrake', 'Blazehorn', 'Magmascale', 'Infernowing', 'Volcanorex', 'Solarwyrm', 'Ignisaur Rex']
-    },
-    aquafin: {
-        id: 'aquafin', name: 'AQUAFIN', type: 'Water', archetype: 'leviathan',
-        hp: 50, atk: 46, def: 52, spd: 48,
-        palette: ['#38bdf8', '#e0f2fe', '#0284c7', '#1e293b'],
-        moves: ['tackle', 'waterGun', 'hydroPulse'],
-        stageNames: ['Droplet', 'Tadfin', 'Rippletoad', 'Streamgill', 'Tidecrest', 'Coralguard', 'Wavewing', 'Abyssalisk', 'Tsunamord', 'Leviathan Fin']
-    },
+    // --- DEDICATED STARTER: GROVEBEAR (10 Distinct Stages) ---
     verdant: {
-        id: 'verdant', name: 'VERDANT', type: 'Grass', archetype: 'behemoth',
-        hp: 52, atk: 48, def: 50, spd: 46,
-        palette: ['#4ade80', '#fef08a', '#15803d', '#1e293b'],
+        id: 'verdant', name: 'GROVEBEAR', type: 'Grass', animal: 'bear', isStarter: true,
+        hp: 56, atk: 54, def: 54, spd: 44,
+        palette: ['#92400e', '#4ade80', '#451a03', '#1e293b'],
         moves: ['tackle', 'vineWhip', 'megaDrain'],
-        stageNames: ['Seedpod', 'Budling', 'Leafling', 'Briarhound', 'Thornback', 'Grovestag', 'Canopywing', 'Eldertrunk', 'Gaiawarden', 'Verdant Titan']
+        stageNames: [
+            'Moss Cub', 'Twigcub', 'Briarbear', 'Club Grizzly', 'Axe Bruin',
+            'Bandana Maul', 'Scarred Fang', 'Pauldron Bear', 'Viking Ursus', 'Warlord Grizzly'
+        ],
+        stageForms: [
+            'Tiny Honey-Fur Cub',
+            'Stout Woodland Youngling',
+            'Broad-Shouldered Juvenile',
+            'Oak-Club Wielder',
+            'Iron Hatchet Bruin',
+            'Crimson-Headband Brawler',
+            'Battle-Scarred Bandolier Bear',
+            'Steel-Pauldron Vanguard',
+            'Horned Helm Double-Axe Jarl',
+            'Crimson-Caped Gold-Axe Warlord'
+        ]
     },
-    voltkit: {
-        id: 'voltkit', name: 'VOLTKIT', type: 'Electric', archetype: 'seraph',
-        hp: 42, atk: 55, def: 40, spd: 62,
-        palette: ['#facc15', '#ffffff', '#ea580c', '#1e293b'],
-        moves: ['quickZap', 'spark', 'voltStrike'],
-        stageNames: ['Sparkmote', 'Zappup', 'Staticat', 'Boltlynx', 'Surgecrest', 'Arcstrider', 'Stormpinion', 'Thundermane', 'Tempestlord', 'Astral Volt']
-    },
-    cinderbug: {
-        id: 'cinderbug', name: 'CINDERBUG', type: 'Fire', archetype: 'beetle',
-        hp: 44, atk: 50, def: 46, spd: 50,
-        palette: ['#fb7185', '#fed7aa', '#9f1239', '#1e293b'],
-        moves: ['scratch', 'ember', 'flameWheel'],
-        stageNames: ['Ashlarva', 'Smoldergrub', 'Coalpupa', 'Flarebeetle', 'Pyrehorn', 'Scorchshell', 'Emberwing', 'Magmamantis', 'Infernobug', 'Cinder Goliath']
-    },
-    dewdrop: {
-        id: 'dewdrop', name: 'DEWDROP', type: 'Water', archetype: 'leviathan',
-        hp: 54, atk: 42, def: 54, spd: 42,
-        palette: ['#22d3ee', '#cffafe', '#0e7490', '#1e293b'],
-        moves: ['tackle', 'waterGun', 'hydroPulse'],
-        stageNames: ['Mistblob', 'Puddlekin', 'Dewshell', 'Brinefin', 'Glaciercrest', 'Reefwarden', 'Mistwing', 'Oceanid', 'Hydrotitan', 'Dew Sovereign']
-    },
-    sproutling: {
-        id: 'sproutling', name: 'SPROUTLING', type: 'Grass', archetype: 'behemoth',
-        hp: 48, atk: 50, def: 46, spd: 52,
-        palette: ['#a3e635', '#fef9c3', '#3f6212', '#1e293b'],
-        moves: ['scratch', 'vineWhip', 'leafBlade'],
-        stageNames: ['Acornbit', 'Twiglet', 'Fernpaw', 'Vinerunner', 'Bloomcrest', 'Barkknight', 'Petalwing', 'Bramblebeast', 'Forestking', 'Worldroot']
-    }
+
+    // --- SEPARATE WILD & GYM ENEMY BESTIARY (19 Wild Species) ---
+    ignisaur:    { id: 'ignisaur',    name: 'PYRELION',    type: 'Fire',     animal: 'lion',      hp: 50, atk: 56, def: 48, spd: 54, palette: ['#f97316', '#fde047', '#b91c1c', '#1e293b'], moves: ['scratch', 'ember', 'flameWheel'], stageNames: ['Emberkit', 'Cinderpaw', 'Flamecat', 'Manepup', 'Blazelion', 'Pyremane', 'Vanguard Leo', 'Warlion', 'Solaris Leo', 'Armored Sol-Lion'] },
+    stormwolf:   { id: 'stormwolf',   name: 'STORMWOLF',   type: 'Electric', animal: 'wolf',      hp: 48, atk: 58, def: 46, spd: 62, palette: ['#facc15', '#e0f2fe', '#ca8a04', '#1e293b'], moves: ['quickZap', 'spark', 'voltStrike'], stageNames: ['Sparkpup', 'Zaphound', 'Staticwolf', 'Boltfang', 'Stormrunner', 'Voltlupus', 'Arcwarden', 'Thunderhowl', 'Tempest Alpha', 'Raijin Direwolf'] },
+    cinderbug:   { id: 'cinderbug',   name: 'PYREFOX',     type: 'Fire',     animal: 'fox',       hp: 44, atk: 52, def: 44, spd: 54, palette: ['#ea580c', '#fed7aa', '#7c2d12', '#1e293b'], moves: ['scratch', 'ember', 'flameWheel'], stageNames: ['Ashkit', 'Smolderpup', 'Cinderfox', 'Twin-Tail Fox', 'Blazevulp', 'Flarekitsune', 'Six-Tail Pyre', 'Inferno Fox', 'Eight-Tail Sage', 'Nine-Tail Sovereign'] },
+    pyreape:     { id: 'pyreape',     name: 'MAGMAAPE',    type: 'Fire',     animal: 'ape',       hp: 54, atk: 56, def: 48, spd: 44, palette: ['#dc2626', '#fbbf24', '#450a0a', '#1e293b'], moves: ['tackle', 'ember', 'flameWheel'], stageNames: ['Cinderchimp', 'Emberape', 'Flarebaboon', 'Blazegorilla', 'Forge Kong', 'Magma Brute', 'Cinder Titan', 'Volcano Ape', 'Inferno King', 'Molten War-Gorilla'] },
+    aquafin:     { id: 'aquafin',     name: 'TIDELORD',    type: 'Water',    animal: 'otter',     hp: 50, atk: 48, def: 50, spd: 50, palette: ['#0284c7', '#bae6fd', '#0c4a6e', '#1e293b'], moves: ['tackle', 'waterGun', 'hydroPulse'], stageNames: ['Dewpup', 'Splashotter', 'Streamlutra', 'Reefotter', 'Spearfin', 'Trident Otter', 'Tidewarden', 'Wavehunter', 'Abyssal Lutra', 'Trident Sea-Lord'] },
+    dewdrop:     { id: 'dewdrop',     name: 'HYDROTOR',    type: 'Water',    animal: 'turtle',    hp: 56, atk: 44, def: 56, spd: 40, palette: ['#0d9488', '#99f6e4', '#115e59', '#1e293b'], moves: ['tackle', 'waterGun', 'hydroPulse'], stageNames: ['Shellbit', 'Pebbletort', 'Creekshell', 'Reefturtle', 'Spoutback', 'Hydrotort', 'Coralbastion', 'Geysertank', 'Abyssal Shell', 'Leviathan Tortoise'] },
+    tidejaw:     { id: 'tidejaw',     name: 'TIDEJAW',     type: 'Water',    animal: 'shark',     hp: 48, atk: 58, def: 44, spd: 52, palette: ['#0369a1', '#e0f2fe', '#082f49', '#1e293b'], moves: ['scratch', 'waterGun', 'hydroPulse'], stageNames: ['Finpup', 'Reefshark', 'Tidefin', 'Razorgill', 'Ironjaw', 'Mako Warden', 'Depthhunter', 'Trench Shark', 'Abyssal Maw', 'Megalodon Lord'] },
+    sproutling:  { id: 'sproutling',  name: 'ELDERSTAG',   type: 'Grass',    animal: 'stag',      hp: 48, atk: 50, def: 46, spd: 54, palette: ['#65a30d', '#fef08a', '#365314', '#1e293b'], moves: ['scratch', 'vineWhip', 'leafBlade'], stageNames: ['Fawnlet', 'Sproutfawn', 'Leafdeer', 'Briarbuck', 'Groveantler', 'Bloomstag', 'Sylvan Hart', 'Canopy Elk', 'Forest Monarch', 'Worldtree Stag'] },
+    briarbadger: { id: 'briarbadger', name: 'THORNBADGER', type: 'Grass',    animal: 'badger',    hp: 50, atk: 52, def: 52, spd: 46, palette: ['#15803d', '#bbf7d0', '#052e16', '#1e293b'], moves: ['scratch', 'vineWhip', 'leafBlade'], stageNames: ['Rootkit', 'Mossbadger', 'Briarpaw', 'Thornclaw', 'Brambleguard', 'Rootwarden', 'Ironbadger', 'Grove Brute', 'Sylvan Knight', 'Bramble Paladin'] },
+    voltkit:     { id: 'voltkit',     name: 'VOLTHAWK',    type: 'Electric', animal: 'eagle',     hp: 42, atk: 55, def: 40, spd: 62, palette: ['#eab308', '#fef9c3', '#a16207', '#1e293b'], moves: ['quickZap', 'spark', 'voltStrike'], stageNames: ['Zapchick', 'Sparkfledgling', 'Staticwing', 'Bolthawk', 'Galefalcon', 'Stormtalon', 'Thundereagle', 'Tempest Roc', 'Sky Sovereign', 'Astral Thunderbird'] },
+    voltviper:   { id: 'voltviper',   name: 'VOLTVIPER',   type: 'Electric', animal: 'serpent',   hp: 44, atk: 54, def: 44, spd: 60, palette: ['#ca8a04', '#fef08a', '#422006', '#1e293b'], moves: ['quickZap', 'spark', 'voltStrike'], stageNames: ['Zapworm', 'Sparksnake', 'Staticadder', 'Boltcobra', 'Arcpython', 'Stormviper', 'Thundernaga', 'Lightning Boa', 'Tempest Wyrm', 'Plasma Basilisk'] },
+    frostcub:    { id: 'frostcub',    name: 'GLACIERBEAR', type: 'Ice',      animal: 'polarbear', hp: 56, atk: 52, def: 52, spd: 42, palette: ['#38bdf8', '#f0f9ff', '#0369a1', '#1e293b'], moves: ['tackle', 'frostBite', 'glacierCrash'], stageNames: ['Snowcub', 'Frostpaw', 'Icebear', 'Rimebruin', 'Glacierclaw', 'Blizzard Bear', 'Permafrost', 'Tundra Ursus', 'Arctic Jarl', 'Glacier War-Bear'] },
+    snowlynx:    { id: 'snowlynx',    name: 'FROSTLYNX',   type: 'Ice',      animal: 'leopard',   hp: 46, atk: 54, def: 44, spd: 58, palette: ['#7dd3fc', '#ffffff', '#0c4a6e', '#1e293b'], moves: ['scratch', 'frostBite', 'glacierCrash'], stageNames: ['Snowkit', 'Rimecat', 'Frostlynx', 'Iceleopard', 'Blizzard Cat', 'Glacier Stalker', 'Aurora Lynx', 'Cryo Panther', 'Frost Monarch', 'Astral Snow-Leopard'] },
+    rimepengu:   { id: 'rimepengu',   name: 'RIMEPENGU',   type: 'Ice',      animal: 'penguin',   hp: 50, atk: 48, def: 54, spd: 48, palette: ['#0284c7', '#e0f2fe', '#0f172a', '#1e293b'], moves: ['tackle', 'frostBite', 'glacierCrash'], stageNames: ['Fluffchick', 'Icechick', 'Slidepengu', 'Frostflipper', 'Spearpengu', 'Glacier Guard', 'Rime Knight', 'Blizzard Duke', 'Emperor Rime', 'Ice-Lance Emperor'] },
+    terrarhino:  { id: 'terrarhino',  name: 'TERRARHINO',  type: 'Earth',    animal: 'rhino',     hp: 58, atk: 54, def: 58, spd: 36, palette: ['#b45309', '#fde68a', '#451a03', '#1e293b'], moves: ['tackle', 'mudSlap', 'quakeStomp'], stageNames: ['Pebblecalf', 'Clayrhino', 'Stonerhino', 'Craghorn', 'Boulderback', 'Ironrhino', 'Quakebeast', 'Tecton Horn', 'Earthshaker', 'Bastion Behemoth'] },
+    cragbull:    { id: 'cragbull',    name: 'CRAGBULL',    type: 'Earth',    animal: 'bull',      hp: 54, atk: 56, def: 52, spd: 42, palette: ['#92400e', '#fef3c7', '#451a03', '#1e293b'], moves: ['tackle', 'mudSlap', 'quakeStomp'], stageNames: ['Dustcalf', 'Mudbull', 'Stoneox', 'Craghorn', 'Quakebull', 'Iron Minotaur', 'Boulder Ox', 'Tecton Bull', 'Earth Sovereign', 'Obsidian Juggernaut'] },
+    umbraowl:    { id: 'umbraowl',    name: 'UMBRARAVEN',  type: 'Shadow',   animal: 'raven',     hp: 46, atk: 55, def: 44, spd: 57, palette: ['#7e22ce', '#f3e8ff', '#2e1065', '#090d16'], moves: ['scratch', 'shadowClaw', 'eclipseFang'], stageNames: ['Duskchick', 'Gloomcrow', 'Nightraven', 'Shadowwing', 'Hexcorvid', 'Eclipse Rook', 'Voidraven', 'Phantom Roc', 'Abyssal Crow', 'Eclipse Arch-Raven'] },
+    duskpanther: { id: 'duskpanther', name: 'DUSKPANTHER', type: 'Shadow',   animal: 'panther',   hp: 48, atk: 58, def: 46, spd: 56, palette: ['#6b21a8', '#e9d5ff', '#1e1b4b', '#090d16'], moves: ['scratch', 'shadowClaw', 'eclipseFang'], stageNames: ['Duskkit', 'Gloomcat', 'Nightpaw', 'Shadowlynx', 'Voidstalker', 'Eclipse Puma', 'Phantom Cat', 'Abyssal Jaguar', 'Night Monarch', 'Void-Armor Panther'] },
+    ironboar:    { id: 'ironboar',    name: 'AEGISOWLER',  type: 'Normal',   animal: 'owl',       hp: 54, atk: 50, def: 54, spd: 46, palette: ['#64748b', '#f8fafc', '#1e293b', '#090d16'], moves: ['scratch', 'tackle', 'ironSlam'], stageNames: ['Downlet', 'Barnowl', 'Greathorn', 'Steelwing', 'Aegis Owl', 'Iron Strix', 'Vanguard Owl', 'Paladin Strix', 'Silver Monarch', 'Aegis Grand-Owl'] }
 };
 
 function getEvolutionName(speciesId, loopStage = 1) {
-    const sp = SPECIES[speciesId] || SPECIES.ignisaur;
+    const sp = SPECIES[speciesId] || SPECIES.verdant;
     const idx = Math.max(0, Math.min(9, (loopStage || 1) - 1));
     return sp.stageNames ? sp.stageNames[idx] : sp.name;
 }
 
-const spriteCache = {};
+// ============================================================================
+// REALISTIC PAINTERLY ANIMAL RENDERER (assets/stage_01..10 + 160x160 HD Fallbacks)
+// ============================================================================
 function getCreatureCanvas(speciesId, isEcho = false, loopStage = 1) {
     const stage = Math.max(1, Math.min(10, loopStage));
-    const key = `${speciesId}_${isEcho ? 'echo' : 'norm'}_hd_s${stage}`;
+    const key = `${speciesId}_${isEcho ? 'echo' : 'norm'}_realistic_v3_s${stage}`;
     if (spriteCache[key]) return spriteCache[key];
 
     const sp = SPECIES[speciesId] || SPECIES.ignisaur;
-    const SIZE = 128;
-    const CX = SIZE / 2;
+    const animal = sp.animal || 'lion';
+    const SIZE = 160;
+    const CX = 80;
     const c = document.createElement('canvas');
     c.width = SIZE;
     c.height = SIZE;
     const ctx = c.getContext('2d');
-    ctx.imageSmoothingEnabled = true;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
-    const [primary, accent, dark] = isEcho
-        ? ['#9333ea', '#f3e8ff', '#3b0764']
-        : sp.palette;
+    // Load external assets/stage_01.png .. assets/stage_10.png if available (crisp pixel rendering)
+    if (speciesId === 'verdant' && bearExternalImages[stage] && bearExternalImages[stage]._loadedOk) {
+        const extImg = bearExternalImages[stage];
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        if (isEcho) ctx.filter = 'hue-rotate(225deg) saturate(1.4)';
+        ctx.drawImage(extImg, 0, 0, SIZE, SIZE);
+        ctx.restore();
+        spriteCache[key] = c;
+        return c;
+    }
 
-    const shadedGrad = (x1, y1, r1, x2, y2, r2, cLight, cMid, cDark) => {
-        const g = ctx.createRadialGradient(x1, y1, r1, x2, y2, r2);
+    const [primary, accent, dark] = isEcho ? ['#7e22ce', '#f3e8ff', '#3b0764'] : sp.palette;
+    const INK = '#12131a';
+
+    const furGrad = (cx, cy, r, cLight, cMid, cDark) => {
+        const g = ctx.createRadialGradient(cx - r * 0.28, cy - r * 0.34, r * 0.05, cx, cy, r * 1.18);
         g.addColorStop(0, cLight);
-        g.addColorStop(0.55, cMid);
-        g.addColorStop(1, cDark);
+        g.addColorStop(0.45, cMid);
+        g.addColorStop(0.85, cDark);
+        g.addColorStop(1, '#0f172a');
         return g;
     };
 
-    const drawEye = (ex, ey, r) => {
+    const drawFurStrokes = (cx, cy, rx, ry, strokeCol, count = 18, len = 5) => {
         ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(ex, ey, r, r * 1.15, 0, 0, Math.PI * 2);
-        ctx.fillStyle = '#0f172a';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(ex, ey + r * 0.1, r * 0.68, r * 0.82, 0, 0, Math.PI * 2);
-        ctx.fillStyle = isEcho ? '#f43f5e' : (stage >= 7 ? '#f59e0b' : '#38bdf8');
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(ex, ey + r * 0.12, r * 0.36, r * 0.48, 0, 0, Math.PI * 2);
-        ctx.fillStyle = '#020617';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(ex - r * 0.28, ey - r * 0.28, r * 0.28, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
-        ctx.fill();
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 1.15;
+        ctx.globalAlpha = 0.34;
+        for (let i = 0; i < count; i++) {
+            const ang = (i / count) * Math.PI * 2;
+            const rad = 0.38 + ((i * 37) % 50) / 100;
+            const sx = cx + Math.cos(ang) * rx * rad;
+            const sy = cy + Math.sin(ang) * ry * rad;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx + Math.cos(ang + 0.35) * len, sy + Math.sin(ang + 0.35) * len + 1.5);
+            ctx.stroke();
+        }
         ctx.restore();
     };
 
-    const footY = 114;
+    const realOval = (cx, cy, rx, ry, base, hi, sh, rot = 0, fur = false) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (rot) ctx.rotate(rot);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, Math.max(1, rx), Math.max(1, ry), 0, 0, Math.PI * 2);
+        ctx.fillStyle = furGrad(0, 0, Math.max(rx, ry), hi || base, base, sh || dark);
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = INK;
+        ctx.stroke();
+        if (fur) {
+            drawFurStrokes(0, 0, rx * 0.85, ry * 0.85, hi || '#ffffff', Math.round(rx * 0.8), 4.5);
+        }
+        ctx.restore();
+    };
 
-    ctx.save();
+    const realPoly = (pts, base, hi, sh) => {
+        if (!pts.length) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath();
+        const g = ctx.createLinearGradient(pts[0][0], pts[0][1], pts[Math.floor(pts.length / 2)][0], pts[Math.floor(pts.length / 2)][1]);
+        g.addColorStop(0, hi || base);
+        g.addColorStop(0.55, base);
+        g.addColorStop(1, sh || dark);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = INK;
+        ctx.stroke();
+        ctx.restore();
+    };
+
+    const realEye = (ex, ey, r, fierce = false) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(ex, ey + 0.5, r * 1.25, r * 1.05, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, r, r * 0.92, 0, 0, Math.PI * 2);
+        ctx.fillStyle = isEcho ? '#f43f5e' : (stage >= 6 ? '#f59e0b' : '#b45309');
+        ctx.fill();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = INK;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, r * 0.52, r * 0.58, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#090d16';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(ex - r * 0.28, ey - r * 0.28, r * 0.26, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+
+        if (fierce) {
+            const dir = ex < CX ? 1 : -1;
+            ctx.beginPath();
+            ctx.moveTo(ex - dir * r * 1.25, ey - r * 0.95);
+            ctx.lineTo(ex + dir * r * 1.1, ey - r * 0.45);
+            ctx.lineWidth = 2.4;
+            ctx.strokeStyle = INK;
+            ctx.stroke();
+        }
+        ctx.restore();
+    };
+
+    const drawPaw = (px, py, rx, ry, col, clawCol = '#f8fafc') => {
+        realOval(px, py, rx, ry, col, accent, dark, 0, true);
+        for (let cIdx = -1; cIdx <= 1; cIdx++) {
+            const cx = px + cIdx * (rx * 0.48);
+            const cy = py + ry * 0.72;
+            ctx.beginPath();
+            ctx.moveTo(cx - 1.4, cy - 1);
+            ctx.lineTo(cx, cy + 3.2);
+            ctx.lineTo(cx + 1.4, cy - 1);
+            ctx.closePath();
+            ctx.fillStyle = clawCol;
+            ctx.fill();
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = INK;
+            ctx.stroke();
+        }
+    };
+
+    const t = (stage - 1) / 9;
+    const sProg = Math.max(0, (stage - 3) / 7);
+    const baseY = 144;
+    const fierce = stage >= 5;
+
     ctx.beginPath();
-    ctx.ellipse(CX, footY + 3, 18 + stage * 2.6, 5 + stage * 0.3, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
+    ctx.ellipse(CX, baseY + 4, 28 + t * 32, 7 + t * 4, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(9, 13, 22, 0.5)';
     ctx.fill();
-    ctx.restore();
 
-    if (stage <= 2) {
-        const rx = stage === 1 ? 16 : 21;
-        const ry = stage === 1 ? 15 : 19;
-        const cy = footY - ry - (stage === 2 ? 4 : 0);
-
-        if (stage === 2) {
-            [-1, 1].forEach(side => {
-                ctx.beginPath();
-                ctx.ellipse(CX + side * 12, footY - 2, 6, 3.5, side * 0.2, 0, Math.PI * 2);
-                ctx.fillStyle = dark;
-                ctx.fill();
-                ctx.strokeStyle = '#0f172a';
-                ctx.lineWidth = 1.5;
-                ctx.stroke();
-            });
-        }
-
-        [-1, 1].forEach(side => {
-            ctx.beginPath();
-            if (sp.archetype === 'drake' || sp.archetype === 'seraph') {
-                ctx.moveTo(CX + side * 7, cy - ry + 4);
-                ctx.quadraticCurveTo(CX + side * 16, cy - ry - 12, CX + side * 11, cy - ry + 9);
-            } else if (sp.archetype === 'behemoth') {
-                ctx.ellipse(CX + side * 8, cy - ry - 3, 7, 3.5, side * 0.6, 0, Math.PI * 2);
-            } else {
-                ctx.ellipse(CX + side * 13, cy - 2, 5, 8, side * 0.35, 0, Math.PI * 2);
-            }
-            ctx.fillStyle = accent;
-            ctx.fill();
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-        });
-
-        ctx.beginPath();
-        ctx.ellipse(CX, cy, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fillStyle = shadedGrad(CX - rx * 0.3, cy - ry * 0.35, 2, CX, cy, rx * 1.15, '#ffffff', primary, dark);
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#0f172a';
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.ellipse(CX, cy + ry * 0.28, rx * 0.62, ry * 0.48, 0, 0, Math.PI * 2);
-        ctx.fillStyle = accent;
-        ctx.fill();
-
-        drawEye(CX - rx * 0.38, cy - 1, stage === 1 ? 3.2 : 3.8);
-        drawEye(CX + rx * 0.38, cy - 1, stage === 1 ? 3.2 : 3.8);
-    } else {
-        const t = (stage - 3) / 7;
-        const torsoRx = 18 + t * 17;
-        const torsoRy = 17 + t * 16;
-        const torsoCy = footY - 8 - torsoRy;
-        const headRx = 15 + t * 10;
-        const headRy = 13 + t * 8;
-        const headCy = Math.max(22, torsoCy - torsoRy - headRy * 0.38);
-
-        if (stage >= 4) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.moveTo(CX - torsoRx * 0.5, torsoCy + torsoRy * 0.35);
-            const tailTipX = Math.max(8, CX - torsoRx - 16 - t * 14);
-            const tailTipY = Math.max(16, torsoCy - 6 - t * 18);
-            ctx.quadraticCurveTo(CX - torsoRx - 14, torsoCy + 10, tailTipX, tailTipY);
-            ctx.quadraticCurveTo(CX - torsoRx - 4, torsoCy - 4, CX - torsoRx * 0.4, torsoCy);
-            ctx.fillStyle = shadedGrad(tailTipX, tailTipY, 2, CX - torsoRx, torsoCy, 28, accent, primary, dark);
-            ctx.fill();
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = '#0f172a';
-            ctx.stroke();
-            ctx.restore();
-        }
-
-        if (stage >= 6) {
-            const span = 18 + (stage - 6) * 6;
-            [-1, 1].forEach(side => {
-                ctx.save();
-                ctx.beginPath();
-                ctx.moveTo(CX + side * torsoRx * 0.65, torsoCy - torsoRy * 0.35);
-                ctx.bezierCurveTo(
-                    CX + side * (torsoRx + span * 0.7), torsoCy - torsoRy - span * 0.65,
-                    CX + side * (torsoRx + span), torsoCy - 4,
-                    CX + side * (torsoRx + span * 0.45), torsoCy + torsoRy * 0.45
-                );
-                ctx.closePath();
-                ctx.fillStyle = shadedGrad(
-                    CX + side * (torsoRx + span * 0.4), torsoCy - torsoRy * 0.5, 3,
-                    CX + side * torsoRx, torsoCy, span,
-                    accent, primary, dark
-                );
-                ctx.fill();
-                ctx.lineWidth = 2;
-                ctx.strokeStyle = '#0f172a';
-                ctx.stroke();
-                ctx.restore();
-            });
-        }
-
-        [-1, 1].forEach(side => {
-            const lx = CX + side * (torsoRx * 0.58);
-            ctx.beginPath();
-            ctx.ellipse(lx, footY - 7, 6 + t * 3, 9 + t * 3, side * 0.12, 0, Math.PI * 2);
-            ctx.fillStyle = shadedGrad(lx - 2, footY - 10, 1, lx, footY - 6, 12, primary, dark, '#0f172a');
-            ctx.fill();
-            ctx.lineWidth = 1.8;
-            ctx.strokeStyle = '#0f172a';
-            ctx.stroke();
-
-            for (let cl = -1; cl <= 1; cl++) {
-                ctx.beginPath();
-                ctx.arc(lx + cl * 3, footY - 1, 1.8, 0, Math.PI * 2);
-                ctx.fillStyle = '#f8fafc';
-                ctx.fill();
-            }
-        });
-
-        ctx.beginPath();
-        ctx.ellipse(CX, torsoCy, torsoRx, torsoRy, 0, 0, Math.PI * 2);
-        ctx.fillStyle = shadedGrad(CX - torsoRx * 0.32, torsoCy - torsoRy * 0.35, 3, CX, torsoCy, torsoRx * 1.2, '#ffffff', primary, dark);
-        ctx.fill();
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = '#0f172a';
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.ellipse(CX, torsoCy + torsoRy * 0.14, torsoRx * 0.62, torsoRy * 0.72, 0, 0, Math.PI * 2);
-        ctx.fillStyle = accent;
-        ctx.fill();
-
-        ctx.strokeStyle = dark;
-        ctx.lineWidth = 1.2;
-        for (let s = -1; s <= 1; s++) {
-            ctx.beginPath();
-            ctx.arc(CX, torsoCy + s * (torsoRy * 0.25), torsoRx * 0.45, 0.2, Math.PI - 0.2);
-            ctx.stroke();
-        }
-
-        if (stage >= 8) {
-            ctx.beginPath();
-            ctx.moveTo(CX, torsoCy - 6);
-            ctx.lineTo(CX + 5, torsoCy);
-            ctx.lineTo(CX, torsoCy + 6);
-            ctx.lineTo(CX - 5, torsoCy);
-            ctx.closePath();
-            ctx.fillStyle = '#ffffff';
-            ctx.fill();
-            ctx.strokeStyle = dark;
-            ctx.stroke();
-        }
-
-        if (stage >= 4) {
-            [-1, 1].forEach(side => {
-                const ax = CX + side * (torsoRx + 2);
-                const ay = torsoCy - torsoRy * 0.12;
-                ctx.beginPath();
-                ctx.ellipse(ax, ay + 4, 4.5 + t * 2, 8 + t * 3, side * 0.35, 0, Math.PI * 2);
-                ctx.fillStyle = primary;
-                ctx.fill();
-                ctx.lineWidth = 1.8;
-                ctx.strokeStyle = '#0f172a';
-                ctx.stroke();
-
-                if (stage >= 6) {
-                    ctx.beginPath();
-                    ctx.arc(ax - side * 2, ay - 3, 5 + t * 2.5, 0, Math.PI * 2);
-                    ctx.fillStyle = accent;
-                    ctx.fill();
-                    ctx.stroke();
-                }
-            });
-        }
-
-        ctx.beginPath();
-        ctx.ellipse(CX, headCy, headRx, headRy, 0, 0, Math.PI * 2);
-        ctx.fillStyle = shadedGrad(CX - headRx * 0.3, headCy - headRy * 0.35, 2, CX, headCy, headRx * 1.2, '#ffffff', primary, dark);
-        ctx.fill();
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = '#0f172a';
-        ctx.stroke();
-
-        const hornH = 8 + t * 12;
-        [-1, 1].forEach(side => {
-            ctx.beginPath();
-            ctx.moveTo(CX + side * (headRx * 0.45), headCy - headRy * 0.65);
-            ctx.quadraticCurveTo(
-                CX + side * (headRx * 0.95), headCy - headRy - hornH * 0.6,
-                CX + side * (sp.archetype === 'beetle' ? headRx * 0.25 : headRx * 0.85), Math.max(3, headCy - headRy - hornH)
-            );
-            ctx.lineTo(CX + side * (headRx * 0.2), headCy - headRy * 0.8);
-            ctx.closePath();
-            ctx.fillStyle = accent;
-            ctx.fill();
-            ctx.lineWidth = 1.6;
-            ctx.strokeStyle = '#0f172a';
-            ctx.stroke();
-        });
+    // =========================================================================
+    // PATH 1: GROVEBEAR — 10 STAGE FALLBACK (Matches stage_01..stage_10.png)
+    // =========================================================================
+    if (speciesId === 'verdant') {
+        const bodyRx = 20 + t * 28;
+        const bodyRy = 19 + t * 28;
+        const bodyCy = baseY - 10 - bodyRy;
+        const headR  = 17.5 + t * 10;
+        const headCy = Math.max(28, bodyCy - bodyRy * 0.72);
 
         if (stage >= 10) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.ellipse(CX, Math.max(5, headCy - headRy - 9), 14, 3.5, 0, 0, Math.PI * 2);
-            ctx.strokeStyle = '#facc15';
-            ctx.lineWidth = 2.5;
-            ctx.stroke();
-            ctx.restore();
+            realPoly([
+                [CX - bodyRx * 0.9, bodyCy - bodyRy * 0.3],
+                [CX - bodyRx * 1.25, baseY - 6],
+                [CX + bodyRx * 1.25, baseY - 6],
+                [CX + bodyRx * 0.9, bodyCy - bodyRy * 0.3]
+            ], '#dc2626', '#f87171', '#7f1d1d');
         }
 
-        drawEye(CX - headRx * 0.4, headCy, 3.8 + t * 1.4);
-        drawEye(CX + headRx * 0.4, headCy, 3.8 + t * 1.4);
+        drawPaw(CX - bodyRx * 0.58, baseY - 8, 8.5 + t * 6.5, 7 + t * 5, primary);
+        drawPaw(CX + bodyRx * 0.58, baseY - 8, 8.5 + t * 6.5, 7 + t * 5, primary);
+
+        realOval(CX, bodyCy, bodyRx, bodyRy, primary, '#b45309', dark, 0, true);
+        realOval(CX, bodyCy + 3, bodyRx * 0.54, bodyRy * 0.62, '#d6b88d', '#fef3c7', '#92400e', 0, true);
+
+        if (stage >= 7) {
+            ctx.beginPath();
+            ctx.moveTo(CX - bodyRx * 0.55, bodyCy - bodyRy * 0.45);
+            ctx.lineTo(CX + bodyRx * 0.55, bodyCy + bodyRy * 0.55);
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = INK;
+            ctx.stroke();
+            ctx.lineWidth = 3.2;
+            ctx.strokeStyle = '#78350f';
+            ctx.stroke();
+        }
+        if (stage >= 10) {
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(CX - bodyRx * 0.72, bodyCy + bodyRy * 0.42, bodyRx * 1.44, 8);
+            ctx.strokeStyle = INK;
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(CX - bodyRx * 0.72, bodyCy + bodyRy * 0.42, bodyRx * 1.44, 8);
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(CX - 4, bodyCy + bodyRy * 0.42 + 1, 8, 6);
+        }
+
+        [-1, 1].forEach(side => {
+            const armX = CX + side * (bodyRx * 0.86);
+            const armY = bodyCy + bodyRy * 0.05;
+            realOval(armX, armY, 7 + t * 5.5, 13 + t * 9, primary, '#b45309', dark, side * 0.18, true);
+
+            if (stage >= 8) {
+                const pxX = CX + side * (bodyRx * 0.85);
+                const pxY = bodyCy - bodyRy * 0.34;
+                realOval(pxX, pxY, 12 + sProg * 6, 9.5 + sProg * 4.5, '#94a3b8', '#f8fafc', '#475569', side * 0.25);
+            }
+        });
+
+        if (stage >= 4) {
+            const axX = CX + bodyRx + 10 + sProg * 6;
+            const axTopY = bodyCy - bodyRy - 18 - sProg * 14;
+            const axBotY = bodyCy + 14;
+            ctx.beginPath();
+            ctx.moveTo(axX, axTopY);
+            ctx.lineTo(axX, axBotY);
+            ctx.lineWidth = 7;
+            ctx.strokeStyle = INK;
+            ctx.stroke();
+            ctx.lineWidth = 3.6;
+            ctx.strokeStyle = '#78350f';
+            ctx.stroke();
+
+            if (stage === 4) {
+                realOval(axX, axTopY + 4, 8.5, 12, '#78350f', '#b45309', '#451a03');
+            } else if (stage <= 8) {
+                realPoly([
+                    [axX + 2, axTopY + 2],
+                    [axX + 22 + sProg * 8, axTopY - 8 - sProg * 4],
+                    [axX + 22 + sProg * 8, axTopY + 22 + sProg * 6],
+                    [axX + 2, axTopY + 14]
+                ], '#94a3b8', '#f8fafc', '#475569');
+            } else {
+                const bladeFill = stage >= 10 ? '#cbd5e1' : '#94a3b8';
+                realPoly([
+                    [axX, axTopY + 4],
+                    [axX + 26, axTopY - 12],
+                    [axX + 26, axTopY + 28],
+                    [axX, axTopY + 18],
+                    [axX - 24, axTopY + 26],
+                    [axX - 24, axTopY - 10]
+                ], bladeFill, '#ffffff', '#475569');
+                if (stage >= 10) {
+                    ctx.strokeStyle = '#facc15';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+            }
+        }
+
+        realOval(CX - headR * 0.74, headCy - headR * 0.72, 6.5 + t * 3.5, 6.5 + t * 3.5, primary, '#b45309', dark, 0, true);
+        realOval(CX + headR * 0.74, headCy - headR * 0.72, 6.5 + t * 3.5, 6.5 + t * 3.5, primary, '#b45309', dark, 0, true);
+        realOval(CX - headR * 0.74, headCy - headR * 0.72, 3.2 + t * 1.8, 3.2 + t * 1.8, '#f472b6', '#fbcfe8', '#be185d');
+        realOval(CX + headR * 0.74, headCy - headR * 0.72, 3.2 + t * 1.8, 3.2 + t * 1.8, '#f472b6', '#fbcfe8', '#be185d');
+
+        realOval(CX, headCy, headR, headR * 0.92, primary, '#b45309', dark, 0, true);
+
+        if (stage >= 6 && stage <= 8) {
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(CX - headR * 0.94, headCy - headR * 0.42, headR * 1.88, 6);
+            ctx.strokeStyle = INK;
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(CX - headR * 0.94, headCy - headR * 0.42, headR * 1.88, 6);
+        } else if (stage >= 9) {
+            realOval(CX, headCy - headR * 0.36, headR * 0.96, headR * 0.55, '#94a3b8', '#f8fafc', '#475569');
+            realPoly([[CX - headR * 0.85, headCy - headR * 0.3], [CX - headR * 1.65, headCy - headR * 1.15], [CX - headR * 0.65, headCy - headR * 0.6]], '#fef3c7', '#ffffff', '#d97706');
+            realPoly([[CX + headR * 0.85, headCy - headR * 0.3], [CX + headR * 1.65, headCy - headR * 1.15], [CX + headR * 0.65, headCy - headR * 0.6]], '#fef3c7', '#ffffff', '#d97706');
+        }
+
+        realOval(CX, headCy + headR * 0.28, headR * 0.5, headR * 0.38, '#d6b88d', '#fef3c7', '#92400e');
+        realOval(CX, headCy + headR * 0.14, 4.6 + t * 2, 3.2 + t * 1.3, '#18181b', '#64748b', '#090d16');
+
+        if (stage >= 6) {
+            realPoly([[CX - 6, headCy + headR * 0.44], [CX - 4.5, headCy + headR * 0.58], [CX - 3, headCy + headR * 0.44]], '#ffffff', '#ffffff', '#cbd5e1');
+            realPoly([[CX + 3, headCy + headR * 0.44], [CX + 4.5, headCy + headR * 0.58], [CX + 6, headCy + headR * 0.44]], '#ffffff', '#ffffff', '#cbd5e1');
+        }
+
+        realEye(CX - headR * 0.38, headCy - headR * 0.12, 4.2 + t * 1.2, fierce);
+        realEye(CX + headR * 0.38, headCy - headR * 0.12, 4.2 + t * 1.2, fierce);
+
+        if (stage >= 7) {
+            ctx.beginPath();
+            ctx.moveTo(CX - headR * 0.55, headCy - headR * 0.32);
+            ctx.lineTo(CX - headR * 0.18, headCy + headR * 0.35);
+            ctx.lineWidth = 2.4;
+            ctx.strokeStyle = '#dc2626';
+            ctx.stroke();
+        }
+    } else {
+        // =====================================================================
+        // PATH 2: WILD & GYM CREATURES (Distinct Silhouettes for All 19 Enemies)
+        // =====================================================================
+        const bodyRx = 19 + t * 24;
+        const bodyRy = 17 + t * 22;
+        const bodyCy = baseY - 12 - bodyRy;
+        const headR  = 15 + t * 8;
+        const headCx = ['serpent', 'shark', 'eagle', 'raven', 'otter'].includes(animal) ? CX - 6 : CX;
+        const headCy = Math.max(30, bodyCy - bodyRy * 0.65);
+
+        if (animal === 'eagle' || animal === 'raven' || animal === 'owl') {
+            realPoly([[CX - bodyRx * 0.6, bodyCy], [CX - bodyRx * 1.85, bodyCy - 18], [CX - bodyRx * 1.2, bodyCy + 14]], primary, accent, dark);
+            realPoly([[CX + bodyRx * 0.6, bodyCy], [CX + bodyRx * 1.85, bodyCy - 18], [CX + bodyRx * 1.2, bodyCy + 14]], primary, accent, dark);
+        } else if (animal === 'fox' || animal === 'wolf' || animal === 'lion' || animal === 'leopard' || animal === 'panther' || animal === 'otter') {
+            realOval(CX + bodyRx * 0.95, bodyCy - 4, 14 + t * 8, 7 + t * 4, primary, accent, dark, -0.5, true);
+        } else if (animal === 'shark') {
+            realPoly([[CX + bodyRx * 0.7, bodyCy], [CX + bodyRx * 1.55, bodyCy - 16], [CX + bodyRx * 1.3, bodyCy + 2], [CX + bodyRx * 1.5, bodyCy + 14]], primary, accent, dark);
+            realPoly([[CX, bodyCy - bodyRy * 0.8], [CX + 10, bodyCy - bodyRy * 1.55], [CX + 14, bodyCy - bodyRy * 0.7]], primary, accent, dark);
+        }
+
+        if (animal === 'serpent') {
+            realOval(CX + 4, baseY - 10, bodyRx * 1.15, 10 + t * 4, primary, accent, dark);
+        } else if (animal === 'turtle') {
+            drawPaw(CX - bodyRx * 0.65, baseY - 6, 8 + t * 4, 6 + t * 3, dark);
+            drawPaw(CX + bodyRx * 0.65, baseY - 6, 8 + t * 4, 6 + t * 3, dark);
+        } else {
+            drawPaw(CX - bodyRx * 0.52, baseY - 7, 7 + t * 4, 6 + t * 3, primary);
+            drawPaw(CX + bodyRx * 0.52, baseY - 7, 7 + t * 4, 6 + t * 3, primary);
+        }
+
+        if (animal === 'turtle') {
+            realOval(CX, bodyCy + 2, bodyRx * 1.15, bodyRy * 0.95, dark, primary, '#090d16');
+            realOval(CX, bodyCy + 6, bodyRx * 0.95, bodyRy * 0.55, accent, '#ffffff', primary);
+        } else {
+            realOval(CX, bodyCy, bodyRx, bodyRy, primary, accent, dark, 0, true);
+            realOval(CX, bodyCy + 2, bodyRx * 0.52, bodyRy * 0.58, accent, '#ffffff', primary);
+        }
+
+        if (animal === 'lion') {
+            realOval(headCx, headCy + 2, headR * 1.38, headR * 1.32, dark, primary, '#090d16', 0, true);
+        }
+
+        realOval(headCx, headCy, headR, headR * 0.9, primary, accent, dark, 0, true);
+
+        if (animal === 'stag') {
+            realPoly([[headCx - 6, headCy - headR * 0.7], [headCx - 20, headCy - headR * 1.85], [headCx - 10, headCy - headR * 1.3], [headCx - 16, headCy - headR * 1.5]], '#fde68a', '#ffffff', '#92400e');
+            realPoly([[headCx + 6, headCy - headR * 0.7], [headCx + 20, headCy - headR * 1.85], [headCx + 10, headCy - headR * 1.3], [headCx + 16, headCy - headR * 1.5]], '#fde68a', '#ffffff', '#92400e');
+        } else if (animal === 'bull') {
+            realPoly([[headCx - headR * 0.8, headCy - 3], [headCx - headR * 1.65, headCy - headR * 1.1], [headCx - headR * 0.7, headCy - headR * 0.6]], '#fef3c7', '#ffffff', '#b45309');
+            realPoly([[headCx + headR * 0.8, headCy - 3], [headCx + headR * 1.65, headCy - headR * 1.1], [headCx + headR * 0.7, headCy - headR * 0.6]], '#fef3c7', '#ffffff', '#b45309');
+        } else if (animal === 'rhino') {
+            realPoly([[headCx - 4, headCy + 2], [headCx - 16, headCy - 12], [headCx + 2, headCy - 4]], '#fef3c7', '#ffffff', '#92400e');
+        } else if (animal === 'fox' || animal === 'wolf' || animal === 'lion' || animal === 'leopard' || animal === 'panther') {
+            realPoly([[headCx - headR * 0.8, headCy - headR * 0.4], [headCx - headR * 0.9, headCy - headR * 1.25], [headCx - headR * 0.2, headCy - headR * 0.75]], primary, accent, dark);
+            realPoly([[headCx + headR * 0.8, headCy - headR * 0.4], [headCx + headR * 0.9, headCy - headR * 1.25], [headCx + headR * 0.2, headCy - headR * 0.75]], primary, accent, dark);
+        }
+
+        if (animal === 'eagle' || animal === 'raven' || animal === 'owl' || animal === 'penguin') {
+            realPoly([[headCx - 4, headCy + 1], [headCx + 4, headCy + 1], [headCx, headCy + 10]], '#f59e0b', '#fef08a', '#b45309');
+        } else {
+            realOval(headCx, headCy + headR * 0.28, headR * 0.45, headR * 0.34, accent, '#ffffff', primary);
+            realOval(headCx, headCy + headR * 0.14, 3.8, 2.6, '#18181b', '#64748b', '#090d16');
+        }
+
+        realEye(headCx - headR * 0.36, headCy - headR * 0.12, 3.8 + t * 1.0, fierce);
+        realEye(headCx + headR * 0.36, headCy - headR * 0.12, 3.8 + t * 1.0, fierce);
     }
 
     spriteCache[key] = c;
@@ -645,16 +783,16 @@ function getCreatureCanvas(speciesId, isEcho = false, loopStage = 1) {
 }
 
 function createCreature(speciesId, level, legacyMult = 1.0, customMoves = null, isEcho = false, loopStage = 1) {
-    const sp = SPECIES[speciesId];
+    const sp = SPECIES[speciesId] || SPECIES.verdant;
     const stage = Math.max(1, Math.min(10, loopStage));
-    const upg = (typeof state !== 'undefined' && state && state.upgrades) ? state.upgrades : {};
-    const hpBonus  = 1 + (upg.hpPct  || 0) * 0.01;
-    const atkBonus = 1 + (upg.atkPct || 0) * 0.01;
-    const defBonus = 1 + (upg.defPct || 0) * 0.01;
-    const spdBonus = 1 + (upg.spdPct || 0) * 0.01;
+    const u = (typeof state !== 'undefined' && state.upgrades) ? state.upgrades : { hpPct: 0, atkPct: 0, defPct: 0, spdPct: 0 };
+    const hpMult  = legacyMult * (1 + (u.hpPct || 0) * 0.01);
+    const atkMult = legacyMult * (1 + (u.atkPct || 0) * 0.01);
+    const defMult = legacyMult * (1 + (u.defPct || 0) * 0.01);
+    const spdMult = legacyMult * (1 + (u.spdPct || 0) * 0.01);
 
-    const calcStat = (base, bonus) => Math.max(5, Math.floor((base * (1 + (level - 1) * 0.16)) * legacyMult * bonus));
-    const maxHp = Math.max(18, Math.floor((sp.hp * 1.45 * (1 + (level - 1) * 0.16)) * legacyMult * hpBonus));
+    const calcStat = (base, mult) => Math.max(5, Math.floor((base * (1 + (level - 1) * 0.16)) * mult));
+    const maxHp = Math.max(18, Math.floor((sp.hp * 1.45 * (1 + (level - 1) * 0.16)) * hpMult));
     const availableMoves = customMoves
         ? [...customMoves]
         : (level >= 8 ? sp.moves.slice(0, 3) : sp.moves.slice(0, 2));
@@ -673,238 +811,173 @@ function createCreature(speciesId, level, legacyMult = 1.0, customMoves = null, 
         isEcho,
         maxHp,
         hp: maxHp,
-        atk: calcStat(sp.atk, atkBonus),
-        def: calcStat(sp.def, defBonus),
-        spd: calcStat(sp.spd, spdBonus),
+        atk: calcStat(sp.atk, atkMult),
+        def: calcStat(sp.def, defMult),
+        spd: calcStat(sp.spd, spdMult),
         moves: availableMoves,
         lastMoveIdx: 0
     };
 }
 
-function recalculatePartyStats() {
-    if (!state || !state.party) return;
-    const upg = state.upgrades || {};
-    const hpBonus  = 1 + (upg.hpPct  || 0) * 0.01;
-    const atkBonus = 1 + (upg.atkPct || 0) * 0.01;
-    const defBonus = 1 + (upg.defPct || 0) * 0.01;
-    const spdBonus = 1 + (upg.spdPct || 0) * 0.01;
-
-    state.party.forEach(mon => {
-        const sp = SPECIES[mon.speciesId];
-        const oldMax = mon.maxHp;
-        mon.maxHp = Math.max(18, Math.floor((sp.hp * 1.45 * (1 + (mon.level - 1) * 0.16)) * mon.legacyMult * hpBonus));
-        mon.atk   = Math.max(5, Math.floor((sp.atk * (1 + (mon.level - 1) * 0.16)) * mon.legacyMult * atkBonus));
-        mon.def   = Math.max(5, Math.floor((sp.def * (1 + (mon.level - 1) * 0.16)) * mon.legacyMult * defBonus));
-        mon.spd   = Math.max(5, Math.floor((sp.spd * (1 + (mon.level - 1) * 0.16)) * mon.legacyMult * spdBonus));
-        mon.hp    = Math.min(mon.maxHp, mon.hp + Math.max(0, mon.maxHp - oldMax));
-    });
-}
-
 // ============================================================================
-// 3. GAME STATE, WORLD MAP (20x78) & GAME LOGIC
+// 3. OVERWORLD TILEMAP & SHIFTING GYM ROTATION
 // ============================================================================
 const TILE_SIZE = 24;
 const MAP_W = 20;
 const MAP_H = 78;
-const GYM_ROTATION = ['Fire', 'Water', 'Grass', 'Electric'];
 
+const GYM_ROTATION = ['Fire', 'Water', 'Grass', 'Electric', 'Ice', 'Earth', 'Shadow', 'Normal'];
+
+// 0: Meadow/Zone Ground, 1: Boundary/Tree/Crystal, 2: Path, 3: Tall Grass, 4: Healing Pad,
+// 5: Gym Wall, 6: Gym Floor, 7: Pond, 8: Wooden Sign, 9: Loop 2 Gate, 10: Loop 3 Gate, 11: Shard Altar, 12: Loop 4 Gate
 const WORLD_MAP = [
-    // Rows 0..6: Chrono Nexus Citadel (Loop 4+ Final Boss Arena, Lv 38-42)
-    [1,1,1,1,1,1,1,5,5,5,5,5,5,1,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1],
-    // Rows 7..15: Shifting Route 4 (Chrono Void Tall Grass, Lv 30-35)
-    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1],
-    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1],
-    [1,3,3,3,3,3,3,2,2,3,3,2,2,3,3,3,3,3,3,1],
-    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1],
-    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1],
-    [1,3,3,3,3,2,3,3,3,3,3,3,3,3,2,3,3,3,3,1],
-    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1],
-    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1],
-    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1],
-    // Rows 16..22: Omega Chrono Sanctum (Lv 28-32) with North Loop 4 Gate (Tile 12)
-    [1,1,1,1,1,1,1,5,5,12,12,5,5,1,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1],
-    // Rows 23..31: Shifting Route 3 (Astral Rift Tall Grass, Lv 20-25)
-    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1],
-    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1],
-    [1,3,3,3,3,3,3,2,2,3,3,2,2,3,3,3,3,3,3,1],
-    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1],
-    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1],
-    [1,3,3,3,3,2,3,3,3,3,3,3,3,3,2,3,3,3,3,1],
-    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1],
-    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1],
-    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1],
-    // Rows 32..38: Apex Chrono Gym (Lv 18-22) with North Loop 3 Gate (Tile 10)
-    [1,1,1,1,1,1,1,5,5,10,10,5,5,1,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1],
-    // Rows 39..47: Shifting Route 2 (Deep Rift Tall Grass, Lv 10-15)
-    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1],
-    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1],
-    [1,3,3,3,3,3,3,2,2,3,3,2,2,3,3,3,3,3,3,1],
-    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1],
-    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1],
-    [1,3,3,3,3,2,3,3,3,3,3,3,3,3,2,3,3,3,3,1],
-    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1],
-    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1],
-    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1],
-    // Rows 48..54: First Shifting Gym (Lv 8-12) with North Loop 2 Gate (Tile 9)
-    [1,1,1,1,1,1,1,5,5,9,9,5,5,1,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1],
-    [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1],
-    // Rows 55..64: Shifting Route 1 (Wild Tall Grass, Lv 1-5)
-    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1],
-    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1],
-    [1,3,3,3,3,3,3,2,2,0,0,2,2,3,3,3,3,3,3,1],
-    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1],
-    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1],
-    [1,3,3,3,3,2,3,3,3,3,3,3,3,3,2,3,3,3,3,1],
-    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1],
-    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1],
-    [1,3,3,3,3,3,3,2,2,2,2,2,2,3,3,3,3,3,3,1],
-    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1],
-    // Rows 65..77: Chrono Sanctuary (Starting Town)
-    [1,1,1,0,0,0,0,0,8,2,2,0,0,0,0,0,0,1,1,1],
-    [1,0,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,1],
-    [1,0,7,7,7,0,0,2,2,2,2,2,2,0,0,4,4,0,0,1],
-    [1,0,7,7,7,0,0,2,2,2,2,2,2,0,0,4,4,0,0,1],
-    [1,0,7,7,7,0,0,2,2,2,2,2,2,0,0,0,0,0,0,1],
-    [1,0,0,0,0,0,0,2,2,2,2,2,2,0,0,8,0,0,0,1],
-    [1,0,0,0,0,0,0,2,2,2,2,2,2,0,11,0,0,0,0,1],
-    [1,0,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,1],
-    [1,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,1],
-    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    [1,1,1,1,1,1,1,5,5,5,5,5,5,1,1,1,1,1,1,1], // 0  Chrono Nexus Citadel (Gym 4)
+    [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1], // 1
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 2  Chrono Archon Zed (9,2)
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 3
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 4
+    [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1], // 5
+    [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1], // 6
+    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 7  Route 4 Sign (8,7)
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 8  Route 4: Chrono Void (Lv.30-35)
+    [1,3,3,3,3,3,3,2,2,3,3,2,2,3,3,3,3,3,3,1], // 9
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 10
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 11
+    [1,3,3,3,3,2,3,3,3,3,3,3,3,3,2,3,3,3,3,1], // 12
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 13
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 14
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1], // 15
+    [1,1,1,1,1,1,1,5,5,12,12,5,5,1,1,1,1,1,1,1], // 16 Omega Sanctum + Loop 4 Void Gate (9..10,16)
+    [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1], // 17
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 18 Omega Sovereign Nyx (8,18)
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 19
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 20
+    [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1], // 21
+    [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1], // 22
+    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 23 Route 3 Sign (8,23)
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 24 Route 3: Astral Crystal Basin (Lv.20-25)
+    [1,3,3,3,3,3,3,2,2,3,3,2,2,3,3,3,3,3,3,1], // 25
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 26
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 27
+    [1,3,3,3,3,2,3,3,3,3,3,3,3,3,2,3,3,3,3,1], // 28
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 29
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 30
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1], // 31
+    [1,1,1,1,1,1,1,5,5,10,10,5,5,1,1,1,1,1,1,1], // 32 Apex Gym + Loop 3 Astral Gate (9..10,32)
+    [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1], // 33
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 34 Apex Warden Vex (8,34)
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 35
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 36
+    [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1], // 37
+    [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1], // 38
+    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 39 Route 2 Sign (8,39)
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 40 Route 2: Scorched Magma Rift (Lv.10-15)
+    [1,3,3,3,3,3,3,2,2,3,3,2,2,3,3,3,3,3,3,1], // 41
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 42
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 43
+    [1,3,3,3,3,2,3,3,3,3,3,3,3,3,2,3,3,3,3,1], // 44
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 45
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 46
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1], // 47
+    [1,1,1,1,1,1,1,5,5,9,9,5,5,1,1,1,1,1,1,1], // 48 First Gym + Loop 2 Gate (9..10,48)
+    [1,1,1,1,1,1,5,5,6,6,6,6,5,5,1,1,1,1,1,1], // 49
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 50 Gym Leader Kai (8,50)
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 51
+    [1,1,1,1,1,1,5,6,6,6,6,6,6,5,1,1,1,1,1,1], // 52
+    [1,1,1,1,1,1,5,5,6,2,2,6,5,5,1,1,1,1,1,1], // 53
+    [1,1,1,1,1,1,1,5,5,2,2,5,5,1,1,1,1,1,1,1], // 54
+    [1,3,3,3,3,0,0,0,8,2,2,0,0,0,3,3,3,3,3,1], // 55 Gym 1 Sign (8,55)
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,3,3,3,3,3,3,1], // 56 Route 1: Verdant Meadow (Lv.1-5)
+    [1,3,3,3,3,3,3,2,2,0,0,2,2,3,3,3,3,3,3,1], // 57
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 58
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 59
+    [1,3,3,3,3,2,3,3,3,3,3,3,3,3,2,3,3,3,3,1], // 60
+    [1,3,3,3,3,2,2,3,3,3,3,3,3,2,2,3,3,3,3,1], // 61
+    [1,3,3,3,3,3,2,2,3,3,3,3,2,2,3,3,3,3,3,1], // 62
+    [1,3,3,3,3,3,3,2,2,2,2,2,2,3,3,3,3,3,3,1], // 63
+    [1,3,3,3,3,3,0,0,2,2,2,2,0,0,3,3,3,3,3,1], // 64
+    [1,1,1,0,0,0,0,0,8,2,2,0,0,0,0,0,0,1,1,1], // 65 Town Gate
+    [1,0,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,1], // 66
+    [1,0,7,7,7,0,0,2,2,2,2,2,2,0,0,4,4,0,0,1], // 67 Healing Shrine (15..16, 67..68)
+    [1,0,7,7,7,0,0,2,2,2,2,2,2,0,0,4,4,0,0,1], // 68
+    [1,0,7,7,7,0,0,2,2,2,2,2,2,0,0,0,0,0,0,1], // 69
+    [1,0,0,0,0,0,0,2,2,2,2,2,2,0,0,8,0,0,0,1], // 70 Sanctuary Sign (15,70)
+    [1,0,0,0,0,0,0,2,2,2,2,2,2,0,11,0,0,0,0,1], // 71 Player Spawn (9,71) & Shard Altar (14,71)
+    [1,0,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,1], // 72
+    [1,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,1], // 73
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1], // 74
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1], // 75
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1], // 76
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]  // 77
 ];
 
 const NPCS = [
     {
         id: 'prof', name: 'PROF. CHRONO', x: 6, y: 70, color: '#e2e8f0', shirt: '#4f46e5', dir: 'right',
         talk: () => [
-            `PROF. CHRONO: Welcome to Loop #${state.loop}!`,
-            state.loop === 1
-                ? `Your partner starts at Stage 1/10 (Hatchling). Each Time Reset grows it into a larger evolutionary form!`
-                : state.loop === 2
-                ? `The north gate of Gym 1 is open! Push through Route 2 (Lv.10-15) to conquer the Apex Chrono Gym (Lv.18-22)!`
-                : state.loop === 3
-                ? `The Astral Gate behind the Apex Gym is open! Cross Route 3 (Lv.20-25) to reach the Omega Chrono Sanctum (Lv.28-32)!`
-                : `The Void Gate behind the Omega Sanctum is open! Cross Route 4 (Lv.30-35) to conquer the Chrono Nexus Citadel (Lv.38-42)!`,
-            state.echoBoss
-                ? `Careful! Your previous champion (${state.echoBoss.name} Lv.${state.echoBoss.level}) awaits at the final Gym as a Time-Rift Echo!`
-                : `Defeat the Gym Leader to forge your first Time-Rift Echo!`
+            `PROF. CHRONO: Welcome to Loop #${state.loop}! Every reset shifts the Shifting Gym's elemental type.`,
+            `PROF. CHRONO: Your Grovebear evolves across 10 unique stages as you anchor it across timelines!`
         ]
     },
     {
         id: 'scout', name: 'RANGER LYRA', x: 11, y: 64, color: '#fde047', shirt: '#059669', dir: 'left',
         talk: () => {
-            const gymType = getGymType();
+            const gType = getGymType();
             return [
-                `RANGER LYRA: All Shifting Gyms are currently ${gymType.toUpperCase()} type (${TYPES[gymType].icon})!`,
-                state.loop === 1
-                    ? `Route 1 has Lv.1-5 wilds. Beat Kai to unlock Route 2 on Loop 2!`
-                    : state.loop === 2
-                    ? `Route 2 is open north of Kai with Lv.10-15 wilds! Beat Vex to unlock Route 3 on Loop 3!`
-                    : state.loop === 3
-                    ? `Route 3 is open past Vex with Lv.20-25 wilds! Beat Nyx to unlock Route 4 on Loop 4!`
-                    : `Route 4 is open past Nyx with Lv.30-35 wilds leading to the Chrono Nexus Citadel!`
+                `RANGER LYRA: All Shifting Gyms in this timeline have shifted to ${gType.toUpperCase()} type!`,
+                `RANGER LYRA: Catch counter-type allies in the tall grass and spend Chrono Shards at the purple altar!`
             ];
         }
     },
     {
         id: 'leader', name: 'GYM LEADER KAI', x: 8, y: 50, color: '#fca5a5', shirt: '#dc2626', dir: 'right', gymTier: 1,
         talk: () => {
-            const gymType = getGymType();
+            const gType = getGymType();
             if (state.gym1Defeated) {
-                return [
-                    `LEADER KAI: You already claimed my badge in Loop #${state.loop}!`,
-                    state.loop >= 2
-                        ? `Head north through the open gate to challenge Route 2 & the Apex Gym!`
-                        : `Trigger a Time Reset to rotate the Shifting Gyms and face me again!`
-                ];
+                return [`LEADER KAI: What a clash! The northern gate is open—advance to Route 2 & the Apex Gym!`];
             }
             return [
-                `LEADER KAI: Welcome to the First Shifting Gym (${gymType.toUpperCase()} ${TYPES[gymType].icon})!`,
-                state.loop === 1
-                    ? `Defeat my Lv.8-12 squad to unlock the Time Rift!`
-                    : `My Lv.8-12 squad guards the pass to Route 2! Defeat me or press north!`
+                `LEADER KAI: Welcome to the First Shifting Gym! In Loop #${state.loop}, my arena channels ${gType.toUpperCase()} energy!`,
+                `LEADER KAI: Defeat my Lv.8-12 squad to earn Chrono Shards and continue your timeline!`
             ];
         }
     },
     {
         id: 'apex_leader', name: 'APEX WARDEN VEX', x: 8, y: 34, color: '#c084fc', shirt: '#581c87', dir: 'right', gymTier: 2,
         talk: () => {
-            const gymType = getGymType();
+            const gType = getGymType();
             if (state.gym2Defeated) {
-                return [
-                    `APEX WARDEN VEX: You have already proven your strength to me in Loop #${state.loop}!`,
-                    state.loop >= 3
-                        ? `Continue north through the Astral Gate to Route 3 & the Omega Sanctum!`
-                        : `Reset the timeline to face a stronger Shifting Gym!`
-                ];
+                return [`APEX WARDEN VEX: Incredible strength! Step north through the Astral Gate toward Route 3!`];
             }
             return [
-                `APEX WARDEN VEX: You crossed the Deep Rift! I command ${gymType.toUpperCase()} power at Lv.18-22!`,
-                state.loop === 2
-                    ? `Defeat me and your Time-Rift Echo to unlock the next timeline!`
-                    : `My Lv.18-22 squad guards the Astral Gate to Route 3!`
+                `APEX WARDEN VEX: You braved the Magma Rift! My Lv.18-22 ${gType.toUpperCase()} champions await!`,
+                `APEX WARDEN VEX: Show me the power of your anchored bloodline!`
             ];
         }
     },
     {
         id: 'omega_leader', name: 'OMEGA SOVEREIGN NYX', x: 8, y: 18, color: '#38bdf8', shirt: '#0f172a', dir: 'right', gymTier: 3,
         talk: () => {
-            const gymType = getGymType();
+            const gType = getGymType();
             if (state.gym3Defeated) {
-                return [
-                    `OMEGA SOVEREIGN NYX: The Astral Summit already bows to your mastery in Loop #${state.loop}!`,
-                    state.loop >= 4
-                        ? `Step north through the Void Gate into Route 4 & the Chrono Nexus Citadel!`
-                        : `Trigger a Time Reset to unlock the 4th Timeline Zone!`
-                ];
+                return [`OMEGA SOVEREIGN NYX: You have mastered the Astral Summit! Beyond lies the Chrono Void!`];
             }
             return [
-                `OMEGA SOVEREIGN NYX: You reached the Astral Summit! I wield ${gymType.toUpperCase()} mastery at Lv.28-32!`,
-                state.loop === 3
-                    ? `Defeat me and your Time-Rift Echo to unlock the 4th Timeline!`
-                    : `My Lv.28-32 squad guards the Void Gate to Route 4!`
+                `OMEGA SOVEREIGN NYX: Few tamers ever reach the Astral Summit! My Lv.28-32 ${gType.toUpperCase()} squad will test your limits!`,
+                `OMEGA SOVEREIGN NYX: Prepare for battle!`
             ];
         }
     },
     {
         id: 'nexus_leader', name: 'CHRONO ARCHON ZED', x: 9, y: 2, color: '#f43f5e', shirt: '#1e1b4b', dir: 'down', gymTier: 4,
         talk: () => {
-            const gymType = getGymType();
+            const gType = getGymType();
             if (state.gym4Defeated) {
-                return [
-                    `CHRONO ARCHON ZED: Even the Chrono Nexus itself submits to your timeline mastery in Loop #${state.loop}!`
-                ];
+                return [`CHRONO ARCHON ZED: You stand victorious at the apex of time itself!`];
             }
             return [
-                `CHRONO ARCHON ZED: You have reached the edge of time! I command ${gymType.toUpperCase()} dominion at Lv.38-42!`,
-                state.echoBoss
-                    ? `And beside me stands your own past champion: ECHO ${state.echoBoss.name} (Lv.${state.echoBoss.level})!`
-                    : `Prove your supremacy over the Chrono Nexus!`
+                `CHRONO ARCHON ZED: At the edge of the Chrono Void, all timelines converge! Face my Lv.38-42 ${gType.toUpperCase()} titans!`,
+                `CHRONO ARCHON ZED: Let the ultimate clash begin!`
             ];
         }
     }
@@ -920,7 +993,7 @@ const SIGNS = {
 };
 
 const state = {
-    mode: 'starter',
+    mode: 'starter', // 'starter' | 'overworld' | 'dialogue' | 'battle' | 'overlay'
     loop: 1,
     shards: 0,
     upgrades: {
@@ -968,12 +1041,11 @@ function isGymDefeated(tier) {
     if (tier === 1) return state.gym1Defeated;
     if (tier === 2) return state.gym2Defeated;
     if (tier === 3) return state.gym3Defeated;
-    if (tier === 4) return state.gym4Defeated;
-    return false;
+    return state.gym4Defeated;
 }
 
 // ============================================================================
-// 4. UI & OVERLAYS (Starter Selection, Squad Menu, Shard Shop, Rebirth)
+// 4. UI & OVERLAYS (Starter Selection, Squad Menu, Shard Altar, Rebirth)
 // ============================================================================
 function updateHUD() {
     document.getElementById('hud-loop').textContent = state.loop;
@@ -992,8 +1064,8 @@ function updateHUD() {
         const barCol = hpPct > 50 ? 'bg-emerald-400' : hpPct > 20 ? 'bg-amber-400' : 'bg-rose-500';
         const bonusPct = Math.round((mon.legacyMult - 1) * 100);
         return `
-            <div onclick="openPartyOverlay()" class="cursor-pointer bg-slate-900 border ${idx === 0 ? 'border-amber-400/60' : 'border-slate-700'} px-2 py-0.5 rounded flex items-center gap-1.5">
-                <span class="text-[9px] font-bold text-white">${mon.name.slice(0, 7)}</span>
+            <div onclick="openPartyOverlay()" class="cursor-pointer bg-slate-900 border ${idx === 0 ? 'border-amber-400/60' : 'border-slate-700'} px-2 py-0.5 rounded flex items-center gap-1.5 shrink-0">
+                <span class="text-[9px] font-bold text-white">${mon.name.slice(0, 8)}</span>
                 <span class="text-[8px] text-amber-300">L${mon.level}</span>
                 <span class="text-[8px] text-indigo-300 font-bold">S${mon.loopStage || 1}</span>
                 ${bonusPct > 0 ? `<span class="text-[8px] text-emerald-400 font-bold">+${bonusPct}%</span>` : ''}
@@ -1010,41 +1082,66 @@ function showStarterOverlay() {
     const modal = document.getElementById('overlay-modal');
     modal.classList.remove('hidden');
 
-    const starters = ['ignisaur', 'aquafin', 'verdant', 'voltkit'];
+    const sp = SPECIES.verdant;
+    const t = TYPES[sp.type];
+    const curStage = 1;
+    const nextStage = 2;
+    const curSprite = getCreatureCanvas('verdant', false, curStage).toDataURL();
+    const nextSprite = getCreatureCanvas('verdant', false, nextStage).toDataURL();
+
     modal.innerHTML = `
         <div class="text-center">
-            <div class="font-pixel text-[10px] text-amber-400 mb-1">LOOP #1 • CHRONO SANCTUARY</div>
-            <h2 class="font-pixel text-xs sm:text-sm text-white">CHOOSE YOUR STAGE 1 HATCHLING</h2>
-            <p class="text-[11px] text-slate-300 mt-1">Start with a tiny Stage 1 creature—each Time Reset evolves it through <span class="text-amber-300 font-bold">10 distinct growth stages</span>!</p>
+            <div class="font-pixel text-[9px] sm:text-[10px] text-amber-400 mb-1">LOOP #1 • DEDICATED PARTNER</div>
+            <h2 class="font-pixel text-xs sm:text-sm text-white">BEGIN WITH GROVEBEAR</h2>
+            <p class="text-[10px] sm:text-[11px] text-slate-300 mt-1">
+                Start with <span class="text-emerald-300 font-bold">${sp.stageNames[0]}</span> and evolve across <span class="text-amber-300 font-bold">10 distinct stages</span>!
+            </p>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 my-2">
-            ${starters.map(id => {
-                const sp = SPECIES[id];
-                const t = TYPES[sp.type];
-                const stage1Name = getEvolutionName(id, 1);
-                const spriteUrl = getCreatureCanvas(id, false, 1).toDataURL();
-                return `
-                    <button onclick="selectStarter('${id}')" class="bg-slate-900 hover:bg-indigo-950 border-2 border-slate-700 hover:border-amber-400 rounded-xl p-2 flex flex-col items-center text-center transition group">
-                        <img src="${spriteUrl}" class="w-16 h-16 mb-1 group-hover:scale-110 transition-transform">
-                        <div class="font-pixel text-[9px] text-white">${stage1Name.toUpperCase()}</div>
-                        <div class="text-[8px] text-indigo-300">Stage 1/10 • ${sp.name}</div>
-                        <span class="mt-1 px-2 py-0.5 rounded text-[9px] font-bold border ${t.badgeBg}">${t.icon} ${sp.type}</span>
-                        <div class="text-[9px] text-slate-400 mt-1">ATK ${sp.atk} • SPD ${sp.spd}</div>
-                    </button>
-                `;
-            }).join('')}
+        <div class="max-w-md mx-auto w-full bg-slate-900/95 border-2 border-emerald-500/60 rounded-2xl p-3 my-2 flex flex-col items-center">
+            <div class="flex items-center justify-center gap-4 sm:gap-6 w-full my-1">
+                <!-- Current Stage -->
+                <div class="flex flex-col items-center bg-slate-950/90 border-2 border-emerald-400/80 rounded-xl p-2.5 w-36 sm:w-40 shadow-lg">
+                    <span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/50 text-[8px] font-bold text-emerald-300 mb-1">CURRENT • STAGE 1</span>
+                    <img src="${curSprite}" class="w-24 h-24 sm:w-28 sm:h-28 object-contain" style="image-rendering: pixelated;">
+                    <div class="font-pixel text-[9px] text-white mt-1">${sp.stageNames[0].toUpperCase()}</div>
+                    <div class="text-[9px] text-slate-400 mt-0.5 text-center">${sp.stageForms[0]}</div>
+                </div>
+
+                <!-- Arrow -->
+                <div class="flex flex-col items-center">
+                    <span class="text-amber-400 font-bold text-xl sm:text-2xl">➔</span>
+                    <span class="text-[8px] text-slate-400 font-bold mt-0.5">NEXT LOOP</span>
+                </div>
+
+                <!-- Next Stage -->
+                <div class="flex flex-col items-center bg-slate-950/80 border border-slate-700 rounded-xl p-2.5 w-36 sm:w-40">
+                    <span class="px-2 py-0.5 rounded bg-indigo-950 border border-indigo-500/40 text-[8px] font-bold text-indigo-300 mb-1">NEXT • STAGE 2</span>
+                    <img src="${nextSprite}" class="w-24 h-24 sm:w-28 sm:h-28 object-contain opacity-95" style="image-rendering: pixelated;">
+                    <div class="font-pixel text-[9px] text-indigo-200 mt-1">${sp.stageNames[1].toUpperCase()}</div>
+                    <div class="text-[9px] text-slate-400 mt-0.5 text-center">${sp.stageForms[1]}</div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 mt-2 text-[10px]">
+                <span class="px-2 py-0.5 rounded font-bold border ${t.badgeBg}">${t.icon} ${sp.type}</span>
+                <span class="text-slate-300">HP ${sp.hp} • ATK ${sp.atk} • DEF ${sp.def}</span>
+            </div>
+
+            <button onclick="selectStarter('verdant')" class="mt-3 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 border-2 border-emerald-300 font-pixel text-[10px] sm:text-xs text-white shadow-lg transition">
+                ▶ START JOURNEY WITH ${sp.stageNames[0].toUpperCase()}
+            </button>
         </div>
 
-        <div class="text-center text-[10px] text-indigo-300">
-            Grow from <span class="text-white font-bold">Stage 1 Hatchling</span> → <span class="text-amber-300 font-bold">Stage 10 Apex Titan</span> across 10 Time Loops!
+        <div class="text-center text-[10px] text-slate-400">
+            Wild routes & Gyms feature <span class="text-indigo-300 font-bold">19 distinct beast species</span> you can battle & capture!
         </div>
     `;
 }
 
 window.selectStarter = function(speciesId) {
     Sound.heal();
-    const starterMon = createCreature(speciesId, 5, 1.0, null, false, 1);
+    const starterMon = createCreature(speciesId || 'verdant', 5, 1.0, null, false, 1);
     state.party = [starterMon];
     state.player = {
         x: 9, y: 71, renderX: 9, renderY: 71, fromX: 9, fromY: 71,
@@ -1053,8 +1150,8 @@ window.selectStarter = function(speciesId) {
     closeOverlay();
     updateHUD();
     showDialogue([
-        `You partnered with ${starterMon.name} (Stage 1/10 ${STAGE_TITLES[0]})!`,
-        `Conquer the Shifting Gym and reset time to watch it grow through 10 evolutionary stages!`
+        `You partnered with ${starterMon.name} (Stage 1/10 Grovebear)!`,
+        `Conquer the Shifting Gym and reset time to evolve your bear through all 10 warrior stages!`
     ]);
 };
 
@@ -1076,7 +1173,7 @@ window.openPartyOverlay = function(confirmReleaseIdx = null) {
                 const t = TYPES[mon.type];
                 const bonusPct = Math.round((mon.legacyMult - 1) * 100);
                 const stage = mon.loopStage || 1;
-                const rankTitle = STAGE_TITLES[stage - 1] || 'Hatchling';
+                const rankTitle = STAGE_TITLES[stage - 1] || 'Baby / Kit';
                 const isConfirmingRelease = confirmReleaseIdx === idx;
                 return `
                     <div class="bg-slate-900 border ${idx === 0 ? 'border-amber-400/70' : 'border-slate-700'} rounded-xl p-2.5 flex flex-col justify-between">
@@ -1086,7 +1183,7 @@ window.openPartyOverlay = function(confirmReleaseIdx = null) {
                                 <span class="text-[10px] font-bold text-amber-300">Lv.${mon.level}</span>
                             </div>
                             <div class="flex items-center gap-2 my-1.5">
-                                <img src="${getCreatureCanvas(mon.speciesId, false, stage).toDataURL()}" class="w-14 h-14 bg-slate-950 rounded p-1 border border-slate-800">
+                                <img src="${getCreatureCanvas(mon.speciesId, false, stage).toDataURL()}" class="w-16 h-16 bg-slate-950 rounded p-1 border border-slate-800 object-contain" style="image-rendering: pixelated;">
                                 <div class="text-[10px] leading-tight">
                                     <span class="px-1.5 py-0.5 rounded border ${t.badgeBg}">${t.icon} ${mon.type}</span>
                                     <div class="text-indigo-300 font-bold mt-1">Stage ${stage}/10 • ${rankTitle}</div>
@@ -1108,8 +1205,8 @@ window.openPartyOverlay = function(confirmReleaseIdx = null) {
 
                             <div class="flex items-center gap-1">
                                 ${state.party.length > 1 ? `
-                                    <button onclick="movePartySlot(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-[9px] font-bold text-slate-200" title="Move Left">◀</button>
-                                    <button onclick="movePartySlot(${idx}, 1)" ${idx === state.party.length - 1 ? 'disabled' : ''} class="flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-[9px] font-bold text-slate-200" title="Move Right">▶</button>
+                                    <button onclick="movePartySlot(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-[9px] font-bold text-slate-200">◀</button>
+                                    <button onclick="movePartySlot(${idx}, 1)" ${idx === state.party.length - 1 ? 'disabled' : ''} class="flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-[9px] font-bold text-slate-200">▶</button>
                                 ` : ''}
 
                                 ${state.party.length > 1 ? (
@@ -1189,9 +1286,9 @@ function openRebirthOverlay() {
                 return `
                     <button onclick="triggerTimeReset(${idx})" class="bg-slate-900 hover:bg-purple-950/70 border-2 border-slate-700 hover:border-amber-400 rounded-xl p-2.5 flex flex-col items-center text-center transition">
                         <div class="flex items-center gap-1.5 mb-1">
-                            <img src="${getCreatureCanvas(mon.speciesId, false, curStage).toDataURL()}" class="w-11 h-11 bg-slate-950 rounded p-1 border border-slate-800 opacity-80">
+                            <img src="${getCreatureCanvas(mon.speciesId, false, curStage).toDataURL()}" class="w-12 h-12 bg-slate-950 rounded p-1 border border-slate-800 opacity-80 object-contain" style="image-rendering: pixelated;">
                             <span class="text-amber-400 font-bold text-xs">➔</span>
-                            <img src="${getCreatureCanvas(mon.speciesId, false, nextStage).toDataURL()}" class="w-14 h-14 bg-slate-950 rounded p-1 border border-amber-400/50">
+                            <img src="${getCreatureCanvas(mon.speciesId, false, nextStage).toDataURL()}" class="w-16 h-16 bg-slate-950 rounded p-1 border border-amber-400/50 object-contain" style="image-rendering: pixelated;">
                         </div>
                         <div class="font-pixel text-[9px] text-white">${nextName.toUpperCase()}</div>
                         <div class="text-[9px] font-bold text-indigo-300 mt-0.5">Stage ${curStage} → ${nextStage}/10 (${nextTitle})</div>
@@ -1249,159 +1346,155 @@ window.closeOverlay = function() {
     state.mode = 'overworld';
 };
 
-// Chrono Shard Permanent +1% Stat Altar & Unlimited Move Changer
-const STAT_UPGRADES = [
-    { key: 'hpPct',  label: '+1% Max HP',  icon: '❤️', desc: 'Permanent Max HP boost' },
-    { key: 'atkPct', label: '+1% Attack',  icon: '⚔️', desc: 'Permanent Attack boost' },
-    { key: 'defPct', label: '+1% Defense', icon: '🛡️', desc: 'Permanent Defense boost' },
-    { key: 'spdPct', label: '+1% Speed',   icon: '⚡', desc: 'Permanent Speed boost' },
-    { key: 'xpPct',  label: '+1% XP Gain', icon: '✨', desc: 'Permanent XP multiplier' }
+// Chrono Shard Permanent +1% Stat Upgrades & Unlimited Move Changer
+const TUTOR_MOVES = [
+    { id: 'flameWheel',   label: 'FLAME WHEEL',  type: 'Fire' },
+    { id: 'hydroPulse',   label: 'HYDRO PULSE',  type: 'Water' },
+    { id: 'megaDrain',    label: 'MEGA DRAIN',   type: 'Grass' },
+    { id: 'leafBlade',    label: 'LEAF BLADE',   type: 'Grass' },
+    { id: 'voltStrike',   label: 'VOLT STRIKE',  type: 'Electric' },
+    { id: 'glacierCrash', label: 'GLACIER SLAM', type: 'Ice' },
+    { id: 'quakeStomp',   label: 'QUAKE STOMP',  type: 'Earth' },
+    { id: 'eclipseFang',  label: 'ECLIPSE FANG', type: 'Shadow' },
+    { id: 'ironSlam',     label: 'IRON SLAM',    type: 'Normal' }
 ];
 
-let activeShardTab = 'stats';
-let activeTutorSlot = 0;
-
-window.openShardShopOverlay = function(tutorMonIdx = 0) {
+window.openShardShopOverlay = function(monIdx = 0, slotIdx = 0) {
     if (state.mode !== 'overworld' && state.mode !== 'overlay') return;
     Sound.blip();
     state.mode = 'overlay';
     const modal = document.getElementById('overlay-modal');
     modal.classList.remove('hidden');
 
-    const safeIdx = Math.min(tutorMonIdx, Math.max(0, state.party.length - 1));
-    const targetMon = state.party[safeIdx];
-    if (targetMon && activeTutorSlot > Math.min(3, targetMon.moves.length)) {
-        activeTutorSlot = 0;
-    }
+    const safeMonIdx = Math.min(monIdx, Math.max(0, state.party.length - 1));
+    const targetMon = state.party[safeMonIdx];
+    const maxSlots = 4;
+    const safeSlotIdx = Math.min(slotIdx, maxSlots - 1);
+
+    const statConfigs = [
+        { key: 'hpPct',  icon: '❤️', label: '+1% Max HP',  val: state.upgrades.hpPct },
+        { key: 'atkPct', icon: '⚔️', label: '+1% Attack',  val: state.upgrades.atkPct },
+        { key: 'defPct', icon: '🛡️', label: '+1% Defense', val: state.upgrades.defPct },
+        { key: 'spdPct', icon: '💨', label: '+1% Speed',   val: state.upgrades.spdPct },
+        { key: 'xpPct',  icon: '✨', label: '+1% XP Gain', val: state.upgrades.xpPct }
+    ];
 
     modal.innerHTML = `
         <div class="flex items-center justify-between border-b border-slate-800 pb-2">
             <div class="flex items-center gap-2">
-                <h2 class="font-pixel text-xs text-purple-300">CHRONO SHARD ALTAR</h2>
+                <h2 class="font-pixel text-[10px] sm:text-xs text-purple-300">CHRONO SHARD ALTAR</h2>
                 <span class="px-2 py-0.5 rounded bg-purple-950 border border-purple-500/50 text-[10px] font-bold text-purple-200">💎 ${state.shards} Shards</span>
             </div>
             <button onclick="closeOverlay()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 font-pixel text-[9px] text-white">CLOSE [X]</button>
         </div>
 
-        <div class="flex gap-1.5 my-2">
-            <button onclick="switchShardTab('stats', ${safeIdx})" class="flex-1 py-1.5 rounded-lg font-pixel text-[9px] ${activeShardTab === 'stats' ? 'bg-purple-600 text-white' : 'bg-slate-900 text-slate-400 border border-slate-800'}">
-                📈 +1% STAT BOOSTS (💎 2)
-            </button>
-            <button onclick="switchShardTab('moves', ${safeIdx})" class="flex-1 py-1.5 rounded-lg font-pixel text-[9px] ${activeShardTab === 'moves' ? 'bg-indigo-600 text-white' : 'bg-slate-900 text-slate-400 border border-slate-800'}">
-                📖 MOVE CHANGER (💎 1)
-            </button>
-        </div>
-
-        ${activeShardTab === 'stats' ? `
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 my-1">
-                ${STAT_UPGRADES.map(item => `
-                    <div class="bg-slate-900 border border-slate-700 rounded-lg p-2 flex items-center justify-between gap-2">
-                        <div>
-                            <div class="text-[11px] font-bold text-white">${item.icon} ${item.label} <span class="text-emerald-400">(+${state.upgrades[item.key] || 0}%)</span></div>
-                            <div class="text-[9px] text-slate-400">${item.desc}</div>
+        <!-- Repeatable +1% Stat & XP Upgrades -->
+        <div>
+            <div class="text-[9px] font-bold text-amber-300 mb-1">PERMANENT BLOODLINE AMPLIFIERS (Repeatable • 💎 2 Shards Each)</div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                ${statConfigs.map(st => `
+                    <button onclick="buyStatUpgrade('${st.key}', ${safeMonIdx}, ${safeSlotIdx})" ${state.shards < 2 ? 'disabled' : ''} class="bg-slate-900 hover:bg-purple-950/70 disabled:opacity-45 border border-slate-700 hover:border-amber-400 rounded-lg p-2 text-left flex flex-col justify-between transition">
+                        <div class="text-[10px] font-bold text-white">${st.icon} ${st.label}</div>
+                        <div class="flex items-center justify-between mt-1.5">
+                            <span class="text-[9px] font-bold text-emerald-400">Total: +${st.val}%</span>
+                            <span class="text-[9px] font-bold text-purple-300">💎 2</span>
                         </div>
-                        <button onclick="buyShardUpgrade('${item.key}')" ${state.shards < 2 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-[9px] font-bold text-white shrink-0">
-                            💎 2
-                        </button>
-                    </div>
+                    </button>
                 `).join('')}
             </div>
-        ` : (targetMon ? `
-            <div class="bg-slate-900/90 border border-indigo-500/40 rounded-xl p-2 space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-1">
-                    <span class="text-[10px] font-bold text-indigo-300">1. Choose Creature:</span>
-                    <div class="flex gap-1 flex-wrap">
-                        ${state.party.map((m, i) => `
-                            <button onclick="selectTutorMon(${i})" class="px-2 py-0.5 rounded text-[9px] font-bold ${i === safeIdx ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'}">
-                                ${TYPES[m.type].icon} ${m.name}
-                            </button>
-                        `).join('')}
-                    </div>
-                </div>
+        </div>
 
-                <div>
-                    <div class="text-[9px] text-slate-400 mb-1">2. Select Move Slot to Fill or Overwrite:</div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1">
-                        ${[0, 1, 2, 3].map(slot => {
-                            const mId = targetMon.moves[slot];
-                            const mv = mId ? MOVES[mId] : null;
-                            const isSel = activeTutorSlot === slot;
-                            return `
-                                <button onclick="selectTutorSlot(${safeIdx}, ${slot})" class="p-1.5 rounded border text-left ${isSel ? 'bg-indigo-950 border-amber-400' : 'bg-slate-950 border-slate-800'}">
-                                    <div class="text-[8px] text-slate-400">SLOT ${slot + 1}</div>
-                                    <div class="text-[9px] font-bold text-white truncate">${mv ? `${TYPES[mv.type].icon} ${mv.name}` : '+ EMPTY SLOT'}</div>
-                                </button>
-                            `;
-                        }).join('')}
-                    </div>
-                </div>
-
-                <div>
-                    <div class="text-[9px] text-slate-400 mb-1">3. Pick Any Move to Teach (Costs 💎 1 Shard):</div>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-1 max-h-32 overflow-y-auto">
-                        ${Object.entries(MOVES).map(([mId, mv]) => {
-                            const t = TYPES[mv.type];
-                            const isSameInSlot = targetMon.moves[activeTutorSlot] === mId;
-                            return `
-                                <button onclick="teachTutorMove(${safeIdx}, '${mId}', 1)" ${isSameInSlot || state.shards < 1 ? 'disabled' : ''} class="px-2 py-1 rounded border ${t.badgeBg} disabled:opacity-40 text-[9px] font-bold text-left">
-                                    ${t.icon} ${mv.name} <span class="opacity-75">(${mv.power})</span>
-                                </button>
-                            `;
-                        }).join('')}
-                    </div>
+        <!-- Unlimited Move Changer (Overwrite or Fill Any Slot Anytime) -->
+        ${targetMon ? `
+        <div class="bg-slate-900/95 border border-indigo-500/40 rounded-xl p-2.5 mt-1">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+                <span class="text-[10px] font-bold text-indigo-300">📖 UNLIMITED MOVE CHANGER (💎 1 Shard per Swap)</span>
+                <div class="flex flex-wrap gap-1">
+                    ${state.party.map((m, i) => `
+                        <button onclick="openShardShopOverlay(${i}, 0)" class="px-2 py-0.5 rounded text-[9px] font-bold ${i === safeMonIdx ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'}">
+                            ${m.name}
+                        </button>
+                    `).join('')}
                 </div>
             </div>
-        ` : '')}
+
+            <!-- Step 1: Pick Which Move Slot to Replace or Fill -->
+            <div class="text-[9px] text-slate-400 mb-1">1. Select Move Slot on <strong class="text-white">${targetMon.name}</strong> to Replace / Fill:</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-2">
+                ${[0, 1, 2, 3].map(sIdx => {
+                    const existingId = targetMon.moves[sIdx];
+                    const existingMv = existingId ? MOVES[existingId] : null;
+                    const isSelected = sIdx === safeSlotIdx;
+                    return `
+                        <button onclick="openShardShopOverlay(${safeMonIdx}, ${sIdx})" class="px-2 py-1.5 rounded-lg border text-left transition ${isSelected ? 'bg-indigo-950 border-amber-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-300'}">
+                            <div class="text-[8px] font-bold text-amber-300">SLOT ${sIdx + 1} ${isSelected ? '◀ SELECTED' : ''}</div>
+                            <div class="text-[9px] font-bold mt-0.5">${existingMv ? `${TYPES[existingMv.type].icon} ${existingMv.name}` : '<span class="text-slate-500">[Empty Slot]</span>'}</div>
+                        </button>
+                    `;
+                }).join('')}
+            </div>
+
+            <!-- Step 2: Pick Any Technique to Put Into That Slot -->
+            <div class="text-[9px] text-slate-400 mb-1">2. Choose Technique to Set into <strong class="text-amber-300">Slot ${safeSlotIdx + 1}</strong>:</div>
+            <div class="flex flex-wrap gap-1.5">
+                ${TUTOR_MOVES.map(tm => {
+                    const t = TYPES[tm.type];
+                    const isCurrentInSlot = targetMon.moves[safeSlotIdx] === tm.id;
+                    const alreadyElsewhere = targetMon.moves.includes(tm.id) && !isCurrentInSlot;
+                    return `
+                        <button onclick="setCreatureMove(${safeMonIdx}, ${safeSlotIdx}, '${tm.id}')" ${isCurrentInSlot || alreadyElsewhere || state.shards < 1 ? 'disabled' : ''} class="px-2 py-1 rounded border ${t.badgeBg} disabled:opacity-40 text-[9px] font-bold transition">
+                            ${t.icon} ${tm.label} ${isCurrentInSlot ? '(EQUIPPED)' : alreadyElsewhere ? '(KNOWN)' : '(💎 1)'}
+                        </button>
+                    `;
+                }).join('')}
+            </div>
+        </div>
+        ` : ''}
     `;
 };
 
-window.switchShardTab = function(tab, monIdx) {
-    Sound.blip();
-    activeShardTab = tab;
-    window.openShardShopOverlay(monIdx);
-};
-
-window.selectTutorMon = function(monIdx) {
-    Sound.blip();
-    activeTutorSlot = 0;
-    window.openShardShopOverlay(monIdx);
-};
-
-window.selectTutorSlot = function(monIdx, slot) {
-    Sound.blip();
-    activeTutorSlot = slot;
-    window.openShardShopOverlay(monIdx);
-};
-
-window.buyShardUpgrade = function(key) {
-    if (state.shards < 2) {
+window.buyStatUpgrade = function(key, monIdx = 0, slotIdx = 0) {
+    if (state.shards < 2 || !(key in state.upgrades)) {
         Sound.bump();
         return;
     }
     state.shards -= 2;
-    state.upgrades[key] = (state.upgrades[key] || 0) + 1;
-    recalculatePartyStats();
+    state.upgrades[key] += 1;
+
+    state.party.forEach(mon => {
+        const sp = SPECIES[mon.speciesId];
+        const hpMult  = mon.legacyMult * (1 + state.upgrades.hpPct * 0.01);
+        const atkMult = mon.legacyMult * (1 + state.upgrades.atkPct * 0.01);
+        const defMult = mon.legacyMult * (1 + state.upgrades.defPct * 0.01);
+        const spdMult = mon.legacyMult * (1 + state.upgrades.spdPct * 0.01);
+        const oldMax = mon.maxHp;
+        mon.maxHp = Math.max(18, Math.floor((sp.hp * 1.45 * (1 + (mon.level - 1) * 0.16)) * hpMult));
+        mon.hp = Math.min(mon.maxHp, mon.hp + Math.max(0, mon.maxHp - oldMax));
+        mon.atk = Math.max(5, Math.floor((sp.atk * (1 + (mon.level - 1) * 0.16)) * atkMult));
+        mon.def = Math.max(5, Math.floor((sp.def * (1 + (mon.level - 1) * 0.16)) * defMult));
+        mon.spd = Math.max(5, Math.floor((sp.spd * (1 + (mon.level - 1) * 0.16)) * spdMult));
+    });
+
     Sound.levelUp();
     updateHUD();
-    window.openShardShopOverlay();
+    window.openShardShopOverlay(monIdx, slotIdx);
 };
 
-window.teachTutorMove = function(monIdx, moveId, cost = 1) {
+window.setCreatureMove = function(monIdx, slotIdx, moveId) {
     const mon = state.party[monIdx];
-    if (!mon || state.shards < cost) {
+    if (!mon || state.shards < 1 || mon.moves.includes(moveId)) {
         Sound.bump();
         return;
     }
-    state.shards -= cost;
-    if (activeTutorSlot >= mon.moves.length) {
-        mon.moves.push(moveId);
-        activeTutorSlot = mon.moves.length - 1;
+    state.shards -= 1;
+    if (slotIdx < mon.moves.length) {
+        mon.moves[slotIdx] = moveId;
     } else {
-        mon.moves[activeTutorSlot] = moveId;
+        mon.moves.push(moveId);
     }
     Sound.levelUp();
     updateHUD();
-    window.openShardShopOverlay(monIdx);
+    window.openShardShopOverlay(monIdx, Math.min(slotIdx, mon.moves.length - 1));
 };
 
 function showDialogue(lines, callback = null) {
@@ -1428,7 +1521,7 @@ function advanceDialogue() {
 // 5. OVERWORLD MOVEMENT, SMOOTH WALKING, INTERACTION & ENCOUNTERS
 // ============================================================================
 const heldDirs = [];
-const WALK_SPEED = 0.135;
+const WALK_SPEED = 0.145;
 
 function setDirHeld(dir, isDown) {
     const idx = heldDirs.indexOf(dir);
@@ -1600,28 +1693,37 @@ function interactFront() {
 // ============================================================================
 function triggerWildEncounter(playerY = state.player.y) {
     const gymType = getGymType();
-    const counterMap = { Fire: 'aquafin', Water: 'verdant', Grass: 'ignisaur', Electric: 'sproutling' };
+    const counterMap = {
+        Fire: 'aquafin',
+        Water: 'sproutling',
+        Grass: 'ignisaur',
+        Electric: 'terrarhino',
+        Ice: 'cinderbug',
+        Earth: 'frostcub',
+        Shadow: 'duskpanther',
+        Normal: 'umbraowl'
+    };
 
     const isRoute4 = playerY <= 15;
     const isRoute3 = playerY >= 23 && playerY <= 31;
     const isRoute2 = playerY >= 39 && playerY <= 47;
 
     const biomePool = isRoute4
-        ? ['voltkit', 'ignisaur', 'aquafin', 'verdant', 'cinderbug', counterMap[gymType]]
+        ? ['umbraowl', 'duskpanther', 'stormwolf', 'voltviper', 'tidejaw', counterMap[gymType]]
         : isRoute3
-        ? ['aquafin', 'dewdrop', 'voltkit', 'aquafin', 'voltkit', counterMap[gymType]]
+        ? ['frostcub', 'snowlynx', 'rimepengu', 'aquafin', 'dewdrop', counterMap[gymType]]
         : isRoute2
-        ? ['ignisaur', 'cinderbug', 'voltkit', 'ignisaur', 'cinderbug', counterMap[gymType]]
-        : ['verdant', 'sproutling', 'cinderbug', 'aquafin', 'ignisaur', counterMap[gymType]];
+        ? ['ignisaur', 'cinderbug', 'pyreape', 'terrarhino', 'cragbull', counterMap[gymType]]
+        : ['sproutling', 'briarbadger', 'ironboar', 'voltkit', 'dewdrop', counterMap[gymType]];
 
     const pickedId = biomePool[Math.floor(Math.random() * biomePool.length)];
     const lvl = isRoute4
-        ? Math.floor(Math.random() * 6) + 30   // 30..35
+        ? Math.floor(Math.random() * 6) + 30
         : isRoute3
-        ? Math.floor(Math.random() * 6) + 20   // 20..25
+        ? Math.floor(Math.random() * 6) + 20
         : isRoute2
-        ? Math.floor(Math.random() * 6) + 10   // 10..15
-        : Math.floor(Math.random() * 5) + 1;   // 1..5
+        ? Math.floor(Math.random() * 6) + 10
+        : Math.floor(Math.random() * 5) + 1;
     const wildStage = isRoute4
         ? 5
         : isRoute3
@@ -1636,8 +1738,8 @@ function triggerWildEncounter(playerY = state.player.y) {
 
 function triggerGymBattle(gymTier = 1) {
     const gymType = getGymType();
-    const typeSpecies = Object.values(SPECIES).filter(s => s.type === gymType);
-    const allSpecies = Object.values(SPECIES);
+    const wildSpeciesList = Object.values(SPECIES).filter(s => !s.isStarter);
+    const typeSpecies = wildSpeciesList.filter(s => s.type === gymType);
 
     const isFinalGymOfLoop =
         (state.loop === 1 && gymTier === 1) ||
@@ -1652,7 +1754,7 @@ function triggerGymBattle(gymTier = 1) {
 
     const enemyTeam = [];
     for (let i = 0; i < 5; i++) {
-        const pool = (i === 3) ? allSpecies : typeSpecies;
+        const pool = (i === 3) ? wildSpeciesList : (typeSpecies.length > 0 ? typeSpecies : wildSpeciesList);
         const sp = pool[i % pool.length];
         const lvl = baseLvl + Math.min(3, Math.floor(i * 0.8));
         const stg = Math.min(5, gymStage + (i >= 3 ? 1 : 0));
@@ -1670,7 +1772,8 @@ function triggerGymBattle(gymTier = 1) {
         );
         enemyTeam.push(echoClone);
     } else {
-        const aceSp = typeSpecies[(typeSpecies.length - 1) % typeSpecies.length];
+        const acePool = typeSpecies.length > 0 ? typeSpecies : wildSpeciesList;
+        const aceSp = acePool[(acePool.length - 1) % acePool.length];
         enemyTeam.push(createCreature(aceSp.id, aceLvl, statMult, null, false, Math.min(5, gymStage + 1)));
     }
 
@@ -1900,23 +2003,21 @@ function checkBattleOutcome() {
         const awardXpAndCheckLevel = (mon, amount) => {
             mon.xp += amount;
             let leveled = false;
-            const upg = state.upgrades || {};
-            const hpBonus  = 1 + (upg.hpPct  || 0) * 0.01;
-            const atkBonus = 1 + (upg.atkPct || 0) * 0.01;
-            const defBonus = 1 + (upg.defPct || 0) * 0.01;
-            const spdBonus = 1 + (upg.spdPct || 0) * 0.01;
-
             while (mon.xp >= mon.nextXp) {
                 mon.xp -= mon.nextXp;
                 mon.level += 1;
                 mon.nextXp = mon.level * 28;
                 leveled = true;
                 const sp = SPECIES[mon.speciesId];
-                mon.maxHp = Math.floor((sp.hp * 1.45 * (1 + (mon.level - 1) * 0.16)) * mon.legacyMult * hpBonus);
+                const hpMult  = mon.legacyMult * (1 + (state.upgrades.hpPct || 0) * 0.01);
+                const atkMult = mon.legacyMult * (1 + (state.upgrades.atkPct || 0) * 0.01);
+                const defMult = mon.legacyMult * (1 + (state.upgrades.defPct || 0) * 0.01);
+                const spdMult = mon.legacyMult * (1 + (state.upgrades.spdPct || 0) * 0.01);
+                mon.maxHp = Math.floor((sp.hp * 1.45 * (1 + (mon.level - 1) * 0.16)) * hpMult);
                 mon.hp = mon.maxHp;
-                mon.atk = Math.floor((sp.atk * (1 + (mon.level - 1) * 0.16)) * mon.legacyMult * atkBonus);
-                mon.def = Math.floor((sp.def * (1 + (mon.level - 1) * 0.16)) * mon.legacyMult * defBonus);
-                mon.spd = Math.floor((sp.spd * (1 + (mon.level - 1) * 0.16)) * mon.legacyMult * spdBonus);
+                mon.atk = Math.floor((sp.atk * (1 + (mon.level - 1) * 0.16)) * atkMult);
+                mon.def = Math.floor((sp.def * (1 + (mon.level - 1) * 0.16)) * defMult);
+                mon.spd = Math.floor((sp.spd * (1 + (mon.level - 1) * 0.16)) * spdMult);
                 if (mon.level >= 8 && mon.moves.length < 3 && sp.moves[2]) {
                     mon.moves.push(sp.moves[2]);
                     msgs.push(`${mon.name} grew to Lv.${mon.level} and learned ${MOVES[sp.moves[2]].name}!`);
@@ -2422,27 +2523,46 @@ function drawBattle() {
 
     ctx.fillStyle = b.isGym ? '#1e293b' : '#16a34a';
     ctx.beginPath();
-    ctx.ellipse(355, 114, 68, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(355, 114, 72, 20, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.beginPath();
-    ctx.ellipse(122, 200, 78, 22, 0, 0, Math.PI * 2);
+    ctx.ellipse(122, 200, 86, 24, 0, 0, Math.PI * 2);
     ctx.fill();
 
     const eBob = Math.round(Math.sin(state.tick * 0.08) * 1.5);
     const pBob = Math.round(Math.sin(state.tick * 0.08 + Math.PI) * 1.5);
 
+    // Draw Enemy Sprite
     const eShake = b.animShakeEnemy > 0 ? (b.animShakeEnemy % 2 === 0 ? -5 : 5) : 0;
     const eStage = eMon.loopStage || 1;
-    const eSize = 72 + (eStage - 1) * 4;
+    const eSize = 132 + (eStage - 1) * 6.5;
     const eSprite = getCreatureCanvas(eMon.speciesId, eMon.isEcho, eStage);
-    ctx.drawImage(eSprite, Math.round(355 - eSize / 2) + eShake, Math.round(120 - eSize) + eBob, eSize, eSize);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(eSprite, Math.round(355 - eSize / 2) + eShake, Math.round(134 - eSize) + eBob, eSize, eSize);
+    ctx.restore();
 
+    // Draw Player Sprite (directly uses assets/stage_01.png..stage_10.png when loaded, with crisp pixel rendering)
     const pShake = b.animShakePlayer > 0 ? (b.animShakePlayer % 2 === 0 ? -5 : 5) : 0;
-    const pStage = pMon.loopStage || 1;
-    const pSize = 78 + (pStage - 1) * 4;
-    const pSprite = getCreatureCanvas(pMon.speciesId, false, pStage);
-    ctx.drawImage(pSprite, Math.round(122 - pSize / 2) + pShake, Math.round(212 - pSize) + pBob, pSize, pSize);
+    const pStage = Math.max(1, Math.min(10, pMon.loopStage || 1));
+    const pSize = 152 + (pStage - 1) * 7.5;
+    const extBearImg = pMon.speciesId === 'verdant' ? bearExternalImages[pStage] : null;
+    const pDrawX = Math.round(115 - pSize / 2) + pShake;
+    const pDrawY = Math.round(218 - pSize) + pBob;
+
+    if (extBearImg && extBearImg._loadedOk) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(extBearImg, pDrawX, pDrawY, pSize, pSize);
+        ctx.restore();
+    } else {
+        const pSprite = getCreatureCanvas(pMon.speciesId, false, pStage);
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(pSprite, pDrawX, pDrawY, pSize, pSize);
+        ctx.restore();
+    }
 
     // Enemy Status Box
     ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
@@ -2638,7 +2758,7 @@ function gameLoop() {
 }
 
 // ============================================================================
-// 8. KEYBOARD & TOUCH CONTROLS (With Hold-to-Auto-Press A)
+// 8. KEYBOARD & TOUCH HANDHELD CONTROLS (BOTH SIDE & PORTRAIT DECKS)
 // ============================================================================
 function handleInput(action) {
     Sound.init();
@@ -2734,10 +2854,8 @@ window.addEventListener('keyup', (e) => {
     if (dirMap[k]) setDirHeld(dirMap[k], false);
 });
 
-const padMap = { 'pad-up': 'up', 'pad-down': 'down', 'pad-left': 'left', 'pad-right': 'right' };
-Object.entries(padMap).forEach(([id, act]) => {
-    const el = document.getElementById(id);
-    if (!el) return;
+document.querySelectorAll('[data-dir]').forEach(el => {
+    const act = el.getAttribute('data-dir');
     const press = (e) => {
         e.preventDefault();
         el.classList.add('pressed');
@@ -2756,7 +2874,6 @@ Object.entries(padMap).forEach(([id, act]) => {
     el.addEventListener('mouseleave', release);
 });
 
-const btnMap = { 'btn-a': 'a', 'btn-b': 'b' };
 let holdAStartTimer = null;
 let holdAInterval = null;
 
@@ -2765,9 +2882,8 @@ function stopHoldA() {
     if (holdAInterval) { clearInterval(holdAInterval); holdAInterval = null; }
 }
 
-Object.entries(btnMap).forEach(([id, act]) => {
-    const el = document.getElementById(id);
-    if (!el) return;
+document.querySelectorAll('[data-act]').forEach(el => {
+    const act = el.getAttribute('data-act');
     const trigger = (e) => {
         e.preventDefault();
         el.classList.add('pressed');
