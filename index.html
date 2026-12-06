@@ -1711,33 +1711,26 @@ function launchTowerFloor(floor) {
     const baseEnemyLevel = floor; // Floor 1 = Lv.1, Floor 2 = Lv.2, ...
     const towerMult = 1 + (floor - 1) * 0.06; // regular creature stat multiplier
     const bossMult = towerMult * 1.25;         // boss has +25% stats over a regular creature
-    const towerStage = Math.min(10, floor); // Floor 1 = Stage 1, Floor 2 = Stage 2, ... caps at Stage 10
+    const towerStage = Math.min(5, floor); // Floor 1 = Stage 1, Floor 2 = Stage 2, ... caps at Stage 5
 
-    const enemyCount = isSovereignFloor ? (floor >= 10 ? 3 : 2) : (floor >= 4 ? 2 : 1);
+    const enemyCount = 1; // exactly one enemy per floor
     const enemyTeam = [];
     const usedSpecies = new Set();
 
     for (let i = 0; i < enemyCount; i++) {
         const isFinalEnemy = i === enemyCount - 1;
-        if (isSovereignFloor && isFinalEnemy && floor >= 10 && state.echoBoss) {
-            enemyTeam.push(createCreature(
-                state.echoBoss.speciesId,
-                baseEnemyLevel + 3,
-                Math.max(state.echoBoss.legacyMult, towerMult) * 1.25,
-                state.echoBoss.moves,
-                true,
-                10
-            ));
-        } else {
+        {
             // Random species each time (no repeats within the same floor)
             const freshPool = wildList.filter(w => !usedSpecies.has(w.id));
             const pool = freshPool.length ? freshPool : wildList;
             const sp = pool[Math.floor(Math.random() * pool.length)];
             usedSpecies.add(sp.id);
-            const lvl = baseEnemyLevel + (isSovereignFloor && isFinalEnemy ? 2 : i);
+            const lvl = baseEnemyLevel; // Floor N = Lv.N
             const stg = towerStage;
             const isBossUnit = isSovereignFloor && isFinalEnemy;
-            enemyTeam.push(createCreature(sp.id, lvl, isBossUnit ? bossMult : towerMult, null, isBossUnit, stg));
+            const unit = createCreature(sp.id, lvl, isBossUnit ? bossMult : towerMult, null, false, stg);
+            if (isBossUnit) unit.isBoss = true; // purple look + stat boost, but not an Echo
+            enemyTeam.push(unit);
         }
     }
 
@@ -1857,7 +1850,74 @@ window.cashOutInfinityTower = function() {
     if (clearedFloor > state.tower.bestFloor) {
         state.tower.bestFloor = clearedFloor;
     }
-    const bankedShards = Math.round(state.tower.shardsEarned * 10) / 10;
+    const collectedShards = Math.round(state.tower.shardsEarned * 10) / 10;
+    // Cashing out pays a random amount between 0 and everything collected this run
+    const rolledShards = Math.round(Math.random() * collectedShards * 10) / 10;
+
+    state.battle = null;
+    state.mode = 'overlay';
+
+    // Nothing collected: skip the spin
+    if (collectedShards <= 0) {
+        finishTowerCashOut(clearedFloor, collectedShards, 0);
+        return;
+    }
+
+    const modal = document.getElementById('overlay-modal');
+    modal.classList.remove('hidden');
+    modal.innerHTML = `
+        <div class="flex flex-col items-center justify-center h-full text-center py-4">
+            <div class="font-pixel text-[10px] text-purple-300 mb-1">🗼 LEAVING THE INFINITY TOWER • FLOOR ${clearedFloor}</div>
+            <h2 class="font-pixel text-xs sm:text-sm text-white mb-3">SPINNING YOUR CHRONO SHARDS...</h2>
+
+            <div class="bg-slate-900 border-4 border-purple-400 rounded-2xl px-8 py-5 shadow-[0_0_25px_rgba(192,132,252,0.30)] flex flex-col items-center">
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">
+                    Run Bank: <span class="text-purple-200">💎 ${fmtShards(collectedShards)}</span>
+                </div>
+                <div id="shard-reel-display" class="font-pixel text-3xl sm:text-4xl text-purple-200 bg-slate-950 border-2 border-slate-700 rounded-xl px-6 py-3 min-w-[170px]">
+                    💎 0
+                </div>
+                <div class="text-[10px] text-purple-300 mt-3">
+                    You keep between <span class="font-bold text-white">0</span> and <span class="font-bold text-emerald-300">${fmtShards(collectedShards)}</span>
+                </div>
+                <div id="shard-burst" class="text-2xl mt-2 h-8"></div>
+            </div>
+        </div>
+    `;
+
+    const reelEl = document.getElementById('shard-reel-display');
+    const burstEl = document.getElementById('shard-burst');
+    const totalTicks = 28;
+    let ticks = 0;
+
+    const tick = () => {
+        ticks += 1;
+        Sound.blip();
+        const done = ticks >= totalTicks;
+        const shown = done ? rolledShards : Math.round(Math.random() * collectedShards * 10) / 10;
+        if (reelEl) {
+            reelEl.textContent = `💎 ${fmtShards(shown)}`;
+            reelEl.className = done
+                ? 'font-pixel text-3xl sm:text-4xl text-emerald-300 bg-emerald-950/60 border-2 border-emerald-400 rounded-xl px-6 py-3 min-w-[170px] scale-105 transition'
+                : 'font-pixel text-3xl sm:text-4xl text-purple-200 bg-slate-950 border-2 border-slate-700 rounded-xl px-6 py-3 min-w-[170px]';
+        }
+        if (done) {
+            Sound.levelUp();
+            if (burstEl) {
+                const gems = Math.max(1, Math.min(10, Math.ceil(rolledShards)));
+                burstEl.innerHTML = '<span class="animate-bounce inline-block">' + '💎'.repeat(gems) + '</span>';
+            }
+            setTimeout(() => finishTowerCashOut(clearedFloor, collectedShards, rolledShards), 1500);
+            return;
+        }
+        // Slow the reel down as it nears the end
+        const delay = 55 + Math.pow(ticks / totalTicks, 3) * 260;
+        setTimeout(tick, delay);
+    };
+    setTimeout(tick, 200);
+};
+
+window.finishTowerCashOut = function(clearedFloor, collectedShards, bankedShards) {
     state.shards = Math.round((state.shards + bankedShards) * 10) / 10;
 
     state.party.forEach(mon => {
@@ -1879,7 +1939,7 @@ window.cashOutInfinityTower = function() {
     Sound.heal();
     showDialogue([
         `🗼 You cashed out of The Infinity Tower after clearing Floor ${clearedFloor}!`,
-        `💎 Banked +${fmtShards(bankedShards)} Chrono Shards! (Best Record: Floor ${state.tower.bestFloor}).`
+        `💎 Banked +${fmtShards(bankedShards)} of ${fmtShards(collectedShards)} collected Chrono Shards! (Best Record: Floor ${state.tower.bestFloor}).`
     ]);
 };
 
@@ -3136,7 +3196,7 @@ function drawBattle() {
     const eShake = b.animShakeEnemy > 0 ? (b.animShakeEnemy % 2 === 0 ? -5 : 5) : 0;
     const eStage = eMon.loopStage || 1;
     const eSize = 132 + (eStage - 1) * 6.5;
-    const eSprite = getCreatureCanvas(eMon.speciesId, eMon.isEcho, eStage);
+    const eSprite = getCreatureCanvas(eMon.speciesId, eMon.isEcho || eMon.isBoss, eStage);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(eSprite, Math.round(355 - eSize / 2) + eShake, Math.round(134 - eSize) + eBob, eSize, eSize);
@@ -3156,14 +3216,14 @@ function drawBattle() {
 
     // Enemy Status Box
     ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-    ctx.strokeStyle = eMon.isEcho ? '#c084fc' : '#64748b';
+    ctx.strokeStyle = (eMon.isEcho || eMon.isBoss) ? '#c084fc' : '#64748b';
     ctx.lineWidth = 2;
     ctx.fillRect(14, 14, 212, 52);
     ctx.strokeRect(14, 14, 212, 52);
 
-    ctx.fillStyle = eMon.isEcho ? '#e879f9' : '#f8fafc';
+    ctx.fillStyle = (eMon.isEcho || eMon.isBoss) ? '#e879f9' : '#f8fafc';
     ctx.font = 'bold 11px Inter, sans-serif';
-    ctx.fillText(`${eMon.isEcho ? '⚡ECHO ' : ''}${eMon.name}`, 22, 31);
+    ctx.fillText(`${eMon.isEcho ? '⚡ECHO ' : eMon.isBoss ? '👑BOSS ' : ''}${eMon.name}`, 22, 31);
     ctx.fillStyle = '#fbbf24';
     ctx.fillText(`Lv.${eMon.level}`, 182, 31);
 
