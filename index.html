@@ -40,6 +40,7 @@
         }
         button { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
         .dpad-grid { width: 9rem; height: 9rem; }
+        .nav-focus { outline: 3px solid #fde047; outline-offset: 2px; box-shadow: 0 0 16px rgba(253, 224, 71, 0.65); transform: scale(1.02); }
 
         /* Side-Flanked Handheld Mobile Layout */
         .play-deck {
@@ -236,13 +237,13 @@
 
     <!-- Version Tag -->
     <div class="version-strip w-full bg-slate-950 border-t border-slate-900 py-0.5 text-center shrink-0">
-        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.16</span>
+        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.17</span>
         <span id="save-status" class="font-pixel text-[7px] text-slate-600 tracking-widest ml-2"></span>
     </div>
 
 <script>
 // Bump this each time you make a new build so you can see which one is loaded
-const GAME_VERSION = '0.16';
+const GAME_VERSION = '0.17';
 (function () {
     const el = document.getElementById('game-version');
     if (el) el.textContent = 'v' + GAME_VERSION;
@@ -1896,6 +1897,7 @@ function launchTowerFloor(floor) {
 
 function openTowerRelicDraftOverlay() {
     state.mode = 'overlay';
+    window.overlayOpenedAt = performance.now();
     const modal = document.getElementById('overlay-modal');
     modal.classList.remove('hidden');
 
@@ -1925,18 +1927,18 @@ function openTowerRelicDraftOverlay() {
                 <span class="px-2 py-1 rounded bg-purple-950 border border-purple-500/50 text-[10px] font-bold text-purple-200">
                     Run Bank: +${fmtShards(state.tower.shardsEarned)} 💎
                 </span>
-                <button onclick="cashOutInfinityTower()" class="px-2.5 py-1 rounded bg-rose-800 hover:bg-rose-700 border border-rose-400/60 font-pixel text-[8px] sm:text-[9px] text-white">
+                <button data-nav="9" onclick="cashOutInfinityTower()" class="px-2.5 py-1 rounded bg-rose-800 hover:bg-rose-700 border border-rose-400/60 font-pixel text-[8px] sm:text-[9px] text-white">
                     CASH OUT & EXIT
                 </button>
             </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 my-auto py-2">
-            ${choices.map(rel => {
+            ${choices.map((rel, relIdx) => {
                 const curStacks = getTowerRelicStacks(rel.id);
                 const cardCls = rarityColors[rel.rarity] || rarityColors.Common;
                 return `
-                    <button onclick="pickTowerRelic('${rel.id}')" class="border-2 ${cardCls} hover:scale-[1.02] rounded-2xl p-3 text-left flex flex-col justify-between transition">
+                    <button data-nav="${relIdx + 1}" onclick="pickTowerRelic('${rel.id}')" class="border-2 ${cardCls} hover:scale-[1.02] rounded-2xl p-3 text-left flex flex-col justify-between transition">
                         <div>
                             <div class="flex items-center justify-between mb-1.5">
                                 <span class="text-2xl">${rel.icon}</span>
@@ -1964,7 +1966,10 @@ function openTowerRelicDraftOverlay() {
             </span>
             ${pMon ? `<span class="text-emerald-300 font-bold">Partner HP: ${pMon.hp}/${pMon.maxHp}</span>` : ''}
         </div>
+        <div class="text-center text-[8px] text-slate-500">◀ ▶ choose • A select</div>
     `;
+    const firstChoice = modal.querySelector('[data-nav="1"]');
+    if (firstChoice) firstChoice.classList.add('nav-focus');
 }
 
 window.pickTowerRelic = function(relicId) {
@@ -3583,16 +3588,34 @@ function gameLoop() {
 // ============================================================================
 // 8. KEYBOARD & TOUCH HANDHELD CONTROLS (BOTH SIDE & PORTRAIT DECKS)
 // ============================================================================
+// Arrow keys / D-pad move a highlight between options marked data-nav (ordered by their number)
+function moveOverlayFocus(dir) {
+    const items = [...document.querySelectorAll('#overlay-modal [data-nav]')]
+        .sort((a, b) => Number(a.getAttribute('data-nav')) - Number(b.getAttribute('data-nav')));
+    if (items.length === 0) return;
+    const cur = items.findIndex(el => el.classList.contains('nav-focus'));
+    const delta = (dir === 'left' || dir === 'up') ? -1 : 1;
+    const next = cur === -1 ? 0 : (cur + delta + items.length) % items.length;
+    items.forEach(el => el.classList.remove('nav-focus'));
+    items[next].classList.add('nav-focus');
+    items[next].scrollIntoView({ block: 'nearest' });
+    Sound.blip();
+}
+
 function handleInput(action) {
     Sound.init();
 
     if (state.mode === 'overlay') {
         if (action === 'b' && state.party.length > 0 && !state.tower.active) window.closeOverlay();
+        if (action === 'left' || action === 'right' || action === 'up' || action === 'down') {
+            moveOverlayFocus(action);
+        }
         if (action === 'a') {
-            // A presses the overlay's main button (marked data-primary), e.g. "Enter Infinity Tower"
             if (performance.now() - (window.overlayOpenedAt || 0) < 350) return; // ignore the press that opened it
-            const primary = document.querySelector('#overlay-modal [data-primary]:not([disabled])');
-            if (primary) primary.click();
+            // A presses the highlighted option, or the overlay's main button (data-primary)
+            const target = document.querySelector('#overlay-modal .nav-focus')
+                || document.querySelector('#overlay-modal [data-primary]:not([disabled])');
+            if (target) target.click();
         }
         return;
     }
@@ -3706,6 +3729,7 @@ function handleInput(action) {
 window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+    if (e.repeat && state.mode === 'overlay' && (k === ' ' || k === 'enter' || k === 'z')) return; // holding A must not auto-pick
 
     if (k === 'arrowup' || k === 'w') {
         setDirHeld('up', true);
