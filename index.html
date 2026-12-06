@@ -236,13 +236,13 @@
 
     <!-- Version Tag -->
     <div class="version-strip w-full bg-slate-950 border-t border-slate-900 py-0.5 text-center shrink-0">
-        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.15</span>
+        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.16</span>
         <span id="save-status" class="font-pixel text-[7px] text-slate-600 tracking-widest ml-2"></span>
     </div>
 
 <script>
 // Bump this each time you make a new build so you can see which one is loaded
-const GAME_VERSION = '0.15';
+const GAME_VERSION = '0.16';
 (function () {
     const el = document.getElementById('game-version');
     if (el) el.textContent = 'v' + GAME_VERSION;
@@ -1763,6 +1763,7 @@ function getTowerCombatStats(mon, isPlayerMon) {
 window.openTowerOverlay = function() {
     if (state.mode !== 'overworld' && state.mode !== 'overlay' && state.mode !== 'dialogue') return;
     Sound.blip();
+    window.overlayOpenedAt = performance.now();
     state.mode = 'overlay';
     const modal = document.getElementById('overlay-modal');
     modal.classList.remove('hidden');
@@ -1808,12 +1809,12 @@ window.openTowerOverlay = function() {
 
             <div class="flex flex-col gap-2">
                 ${naturallyUnlocked ? `
-                    <button onclick="startInfinityTowerRun()" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 border-2 border-amber-200 font-pixel text-[10px] sm:text-xs text-slate-950 shadow-lg transition">
-                        🗼 ENTER INFINITY TOWER (FLOOR 1)
+                    <button data-primary onclick="startInfinityTowerRun()" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 border-2 border-amber-200 font-pixel text-[10px] sm:text-xs text-slate-950 shadow-lg transition">
+                        🗼 ENTER INFINITY TOWER (FLOOR 1) [A]
                     </button>
                 ` : `
-                    <button onclick="startInfinityTowerRun()" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 hover:from-indigo-500 hover:to-purple-500 border-2 border-amber-300 font-pixel text-[10px] sm:text-xs text-white shadow-lg transition">
-                        ⚡ ASTRAL OVERCHARGE (INSTANT CHALLENGE)
+                    <button data-primary onclick="startInfinityTowerRun()" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 hover:from-indigo-500 hover:to-purple-500 border-2 border-amber-300 font-pixel text-[10px] sm:text-xs text-white shadow-lg transition">
+                        ⚡ ASTRAL OVERCHARGE (INSTANT CHALLENGE) [A]
                     </button>
                     <div class="text-[9px] text-slate-400">
                         Standard unlock: Reach Grovebear Stage 10, Loop 10, or defeat Gym 10.
@@ -3587,6 +3588,12 @@ function handleInput(action) {
 
     if (state.mode === 'overlay') {
         if (action === 'b' && state.party.length > 0 && !state.tower.active) window.closeOverlay();
+        if (action === 'a') {
+            // A presses the overlay's main button (marked data-primary), e.g. "Enter Infinity Tower"
+            if (performance.now() - (window.overlayOpenedAt || 0) < 350) return; // ignore the press that opened it
+            const primary = document.querySelector('#overlay-modal [data-primary]:not([disabled])');
+            if (primary) primary.click();
+        }
         return;
     }
 
