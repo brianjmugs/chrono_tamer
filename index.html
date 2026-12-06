@@ -237,13 +237,13 @@
 
     <!-- Version Tag -->
     <div class="version-strip w-full bg-slate-950 border-t border-slate-900 py-0.5 text-center shrink-0">
-        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.18</span>
+        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.19</span>
         <span id="save-status" class="font-pixel text-[7px] text-slate-600 tracking-widest ml-2"></span>
     </div>
 
 <script>
 // Bump this each time you make a new build so you can see which one is loaded
-const GAME_VERSION = '0.18';
+const GAME_VERSION = '0.19';
 (function () {
     const el = document.getElementById('game-version');
     if (el) el.textContent = 'v' + GAME_VERSION;
@@ -2146,6 +2146,10 @@ const TUTOR_MOVES = [
 window.openShardShopOverlay = function(monIdx = 0, slotIdx = 0) {
     if (state.mode !== 'overworld' && state.mode !== 'overlay') return;
     Sound.blip();
+    const redraw = state.mode === 'overlay';
+    const prevFocusEl = redraw ? document.querySelector('#overlay-modal .nav-focus') : null;
+    const prevNav = prevFocusEl ? prevFocusEl.getAttribute('data-nav') : null;
+    if (!redraw) window.overlayOpenedAt = performance.now();
     state.mode = 'overlay';
     const modal = document.getElementById('overlay-modal');
     modal.classList.remove('hidden');
@@ -2169,14 +2173,14 @@ window.openShardShopOverlay = function(monIdx = 0, slotIdx = 0) {
                 <h2 class="font-pixel text-[10px] sm:text-xs text-purple-300">CHRONO SHARD ALTAR</h2>
                 <span class="px-2 py-0.5 rounded bg-purple-950 border border-purple-500/50 text-[10px] font-bold text-purple-200">💎 ${fmtShards(state.shards)} Shards</span>
             </div>
-            <button onclick="closeOverlay()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 font-pixel text-[9px] text-white">CLOSE [X]</button>
+            <button data-nav="99" onclick="closeOverlay()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 font-pixel text-[9px] text-white">CLOSE [X]</button>
         </div>
 
         <div>
             <div class="text-[9px] font-bold text-amber-300 mb-1">PERMANENT BLOODLINE AMPLIFIERS (Repeatable • 💎 2 Shards Each)</div>
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-                ${statConfigs.map(st => `
-                    <button onclick="buyStatUpgrade('${st.key}', ${safeMonIdx}, ${safeSlotIdx})" ${state.shards < 2 ? 'disabled' : ''} class="bg-slate-900 hover:bg-purple-950/70 disabled:opacity-45 border border-slate-700 hover:border-amber-400 rounded-lg p-2 text-left flex flex-col justify-between transition">
+                ${statConfigs.map((st, stIdx) => `
+                    <button data-nav="${1 + stIdx}" onclick="buyStatUpgrade('${st.key}', ${safeMonIdx}, ${safeSlotIdx})" ${state.shards < 2 ? 'disabled' : ''} class="bg-slate-900 hover:bg-purple-950/70 disabled:opacity-45 border border-slate-700 hover:border-amber-400 rounded-lg p-2 text-left flex flex-col justify-between transition">
                         <div class="text-[10px] font-bold text-white">${st.icon} ${st.label}</div>
                         <div class="flex items-center justify-between mt-1.5">
                             <span class="text-[9px] font-bold text-emerald-400">Total: +${st.val}%</span>
@@ -2193,7 +2197,7 @@ window.openShardShopOverlay = function(monIdx = 0, slotIdx = 0) {
                 <span class="text-[10px] font-bold text-indigo-300">📖 UNLIMITED MOVE CHANGER (💎 1 Shard per Swap)</span>
                 <div class="flex flex-wrap gap-1">
                     ${state.party.map((m, i) => `
-                        <button onclick="openShardShopOverlay(${i}, 0)" class="px-2 py-0.5 rounded text-[9px] font-bold ${i === safeMonIdx ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'}">
+                        <button data-nav="${10 + i}" onclick="openShardShopOverlay(${i}, 0)" class="px-2 py-0.5 rounded text-[9px] font-bold ${i === safeMonIdx ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'}">
                             ${m.name}
                         </button>
                     `).join('')}
@@ -2207,7 +2211,7 @@ window.openShardShopOverlay = function(monIdx = 0, slotIdx = 0) {
                     const existingMv = existingId ? MOVES[existingId] : null;
                     const isSelected = sIdx === safeSlotIdx;
                     return `
-                        <button onclick="openShardShopOverlay(${safeMonIdx}, ${sIdx})" class="px-2 py-1.5 rounded-lg border text-left transition ${isSelected ? 'bg-indigo-950 border-amber-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-300'}">
+                        <button data-nav="${20 + sIdx}" onclick="openShardShopOverlay(${safeMonIdx}, ${sIdx})" class="px-2 py-1.5 rounded-lg border text-left transition ${isSelected ? 'bg-indigo-950 border-amber-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-300'}">
                             <div class="text-[8px] font-bold text-amber-300">SLOT ${sIdx + 1} ${isSelected ? '◀ SELECTED' : ''}</div>
                             <div class="text-[9px] font-bold mt-0.5">${existingMv ? `${TYPES[existingMv.type].icon} ${existingMv.name}` : '<span class="text-slate-500">[Empty Slot]</span>'}</div>
                         </button>
@@ -2217,12 +2221,12 @@ window.openShardShopOverlay = function(monIdx = 0, slotIdx = 0) {
 
             <div class="text-[9px] text-slate-400 mb-1">2. Choose Technique to Set into <strong class="text-amber-300">Slot ${safeSlotIdx + 1}</strong>:</div>
             <div class="flex flex-wrap gap-1.5">
-                ${TUTOR_MOVES.map(tm => {
+                ${TUTOR_MOVES.map((tm, tmIdx) => {
                     const t = TYPES[tm.type];
                     const isCurrentInSlot = targetMon.moves[safeSlotIdx] === tm.id;
                     const alreadyElsewhere = targetMon.moves.includes(tm.id) && !isCurrentInSlot;
                     return `
-                        <button onclick="setCreatureMove(${safeMonIdx}, ${safeSlotIdx}, '${tm.id}')" ${isCurrentInSlot || alreadyElsewhere || state.shards < 1 ? 'disabled' : ''} class="px-2 py-1 rounded border ${t.badgeBg} disabled:opacity-40 text-[9px] font-bold transition">
+                        <button data-nav="${30 + tmIdx}" onclick="setCreatureMove(${safeMonIdx}, ${safeSlotIdx}, '${tm.id}')" ${isCurrentInSlot || alreadyElsewhere || state.shards < 1 ? 'disabled' : ''} class="px-2 py-1 rounded border ${t.badgeBg} disabled:opacity-40 text-[9px] font-bold transition">
                             ${t.icon} ${tm.label} ${isCurrentInSlot ? '(EQUIPPED)' : alreadyElsewhere ? '(KNOWN)' : '(💎 1)'}
                         </button>
                     `;
@@ -2230,7 +2234,9 @@ window.openShardShopOverlay = function(monIdx = 0, slotIdx = 0) {
             </div>
         </div>
         ` : ''}
+        <div class="text-center text-[8px] text-slate-500 mt-1">Arrows choose • A select • B close</div>
     `;
+    applyOverlayFocus(prevNav);
 };
 
 window.buyStatUpgrade = function(key, monIdx = 0, slotIdx = 0) {
@@ -2940,9 +2946,7 @@ function checkBattleOutcome() {
         } else if (b.isGym) {
             state[`gym${b.gymTier}Defeated`] = true;
 
-            const baseShards = b.gymTier * 2 + (b.gymTier >= 7 ? 2 : 0);
-            const echoBonus = (b.isFinalGymOfLoop && state.echoBoss) ? 2 : 0;
-            const shardReward = baseShards + echoBonus;
+            const shardReward = b.isFinalGymOfLoop ? 10 : 3; // final gym of a loop = 10, every other gym = 3
             state.shards += shardReward;
             state.stats.gymsBeaten += 1;
             state.stats.shardsBanked += shardReward;
@@ -3588,18 +3592,55 @@ function gameLoop() {
 // ============================================================================
 // 8. KEYBOARD & TOUCH HANDHELD CONTROLS (BOTH SIDE & PORTRAIT DECKS)
 // ============================================================================
-// Arrow keys / D-pad move a highlight between options marked data-nav (ordered by their number)
+// Arrow keys / D-pad move a highlight between options marked data-nav.
+// Moves to the nearest option in that direction; if there isn't one, steps through them in order.
 function moveOverlayFocus(dir) {
-    const items = [...document.querySelectorAll('#overlay-modal [data-nav]')]
+    const all = [...document.querySelectorAll('#overlay-modal [data-nav]:not([disabled])')]
         .sort((a, b) => Number(a.getAttribute('data-nav')) - Number(b.getAttribute('data-nav')));
-    if (items.length === 0) return;
-    const cur = items.findIndex(el => el.classList.contains('nav-focus'));
-    const delta = (dir === 'left' || dir === 'up') ? -1 : 1;
-    const next = cur === -1 ? 0 : (cur + delta + items.length) % items.length;
-    items.forEach(el => el.classList.remove('nav-focus'));
-    items[next].classList.add('nav-focus');
-    items[next].scrollIntoView({ block: 'nearest' });
+    if (all.length === 0) return;
+    const cur = all.find(el => el.classList.contains('nav-focus'));
+    let next = all[0];
+
+    if (cur) {
+        const cr = cur.getBoundingClientRect();
+        const cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
+        let best = null, bestScore = Infinity;
+        for (const el of all) {
+            if (el === cur) continue;
+            const r = el.getBoundingClientRect();
+            const dx = (r.left + r.width / 2) - cx, dy = (r.top + r.height / 2) - cy;
+            let primary, cross;
+            if (dir === 'left')       { if (dx >= -4) continue; primary = -dx; cross = Math.abs(dy); }
+            else if (dir === 'right') { if (dx <= 4)  continue; primary = dx;  cross = Math.abs(dy); }
+            else if (dir === 'up')    { if (dy >= -4) continue; primary = -dy; cross = Math.abs(dx); }
+            else                      { if (dy <= 4)  continue; primary = dy;  cross = Math.abs(dx); }
+            // Left/right should stay on (roughly) the same row
+            if ((dir === 'left' || dir === 'right') && cross > Math.max(cr.height, r.height) * 0.6) continue;
+            const score = primary + cross * 2;
+            if (score < bestScore) { bestScore = score; best = el; }
+        }
+        if (!best) {
+            const idx = all.indexOf(cur);
+            const delta = (dir === 'left' || dir === 'up') ? -1 : 1;
+            best = all[(idx + delta + all.length) % all.length];
+        }
+        next = best;
+    }
+
+    all.forEach(el => el.classList.remove('nav-focus'));
+    document.querySelectorAll('#overlay-modal .nav-focus').forEach(el => el.classList.remove('nav-focus'));
+    next.classList.add('nav-focus');
+    next.scrollIntoView({ block: 'nearest' });
     Sound.blip();
+}
+
+// After an overlay is (re)drawn: keep the highlight on the same option, or start on the first usable one
+function applyOverlayFocus(prevNav) {
+    const all = [...document.querySelectorAll('#overlay-modal [data-nav]:not([disabled])')]
+        .sort((a, b) => Number(a.getAttribute('data-nav')) - Number(b.getAttribute('data-nav')));
+    if (all.length === 0) return;
+    const keep = prevNav !== null && all.find(el => el.getAttribute('data-nav') === prevNav);
+    (keep || all[0]).classList.add('nav-focus');
 }
 
 function handleInput(action) {
