@@ -214,14 +214,14 @@
 
     <!-- Version Tag -->
     <div class="w-full bg-slate-950 border-t border-slate-900 py-0.5 text-center shrink-0">
-        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.07</span>
+        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.09</span>
         <span id="save-status" class="font-pixel text-[7px] text-slate-600 tracking-widest ml-2"></span>
         <button onclick="resetSave()" class="font-pixel text-[7px] text-rose-400/70 hover:text-rose-300 tracking-widest ml-3 underline">NEW GAME</button>
     </div>
 
 <script>
 // Bump this each time you make a new build so you can see which one is loaded
-const GAME_VERSION = '0.07';
+const GAME_VERSION = '0.09';
 (function () {
     const el = document.getElementById('game-version');
     if (el) el.textContent = 'v' + GAME_VERSION;
@@ -1859,14 +1859,16 @@ window.pickTowerRelic = function(relicId) {
     launchTowerFloor(nextFloor);
 };
 
-window.cashOutInfinityTower = function() {
+window.cashOutInfinityTower = function(isRetreat = false) {
     const clearedFloor = state.tower.floor;
     if (clearedFloor > state.tower.bestFloor) {
         state.tower.bestFloor = clearedFloor;
     }
     const collectedShards = Math.round(state.tower.shardsEarned * 10) / 10;
-    // Cashing out pays a random amount between 0 and everything collected this run
-    const rolledShards = Math.round(Math.random() * collectedShards * 10) / 10;
+    // Cashing out safely pays 50%-100% of the run bank; running away mid-battle pays 1%-100%
+    const minPct = isRetreat ? 0.01 : 0.5;
+    const rollShards = () => Math.round((minPct + Math.random() * (1 - minPct)) * collectedShards * 10) / 10;
+    const rolledShards = rollShards();
 
     state.battle = null;
     state.mode = 'overlay';
@@ -1892,7 +1894,7 @@ window.cashOutInfinityTower = function() {
                     💎 0
                 </div>
                 <div class="text-[10px] text-purple-300 mt-3">
-                    You keep between <span class="font-bold text-white">0</span> and <span class="font-bold text-emerald-300">${fmtShards(collectedShards)}</span>
+                    You keep between <span class="font-bold text-white">${fmtShards(Math.round(collectedShards * minPct * 10) / 10)}</span> and <span class="font-bold text-emerald-300">${fmtShards(collectedShards)}</span> (${isRetreat ? '1%–100%, you ran!' : '50%–100%'})
                 </div>
                 <div id="shard-burst" class="text-2xl mt-2 h-8"></div>
             </div>
@@ -1908,7 +1910,7 @@ window.cashOutInfinityTower = function() {
         ticks += 1;
         Sound.blip();
         const done = ticks >= totalTicks;
-        const shown = done ? rolledShards : Math.round(Math.random() * collectedShards * 10) / 10;
+        const shown = done ? rolledShards : rollShards();
         if (reelEl) {
             reelEl.textContent = `💎 ${fmtShards(shown)}`;
             reelEl.className = done
@@ -1959,8 +1961,7 @@ window.finishTowerCashOut = function(clearedFloor, collectedShards, bankedShards
 
 function endTowerDefeat() {
     const failedFloor = state.tower.floor;
-    const savedShards = Math.floor(state.tower.shardsEarned * 0.5);
-    state.shards += savedShards;
+    const lostShards = Math.round(state.tower.shardsEarned * 10) / 10; // dying loses the whole run bank
 
     state.party.forEach(mon => {
         if (mon.baseTowerMaxHp) {
@@ -1985,7 +1986,7 @@ function endTowerDefeat() {
     Sound.heal();
     showDialogue([
         `💀 Defeated on Floor ${failedFloor} of The Infinity Tower!`,
-        `💎 Salvaged 50% of your run bank (+${savedShards} Chrono Shards) and warped to Chrono Sanctuary.`
+        `💎 You lost your run bank (${fmtShards(lostShards)} Chrono Shards) and warped to Chrono Sanctuary. Cash out next time to keep them!`
     ]);
 }
 
@@ -2696,7 +2697,7 @@ function attemptRun() {
     if (b.isTower) {
         Sound.blip();
         queueBattleMsg([`Retreating from The Infinity Tower...`], () => {
-            window.cashOutInfinityTower();
+            window.cashOutInfinityTower(true);
         });
         return;
     }
