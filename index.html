@@ -237,13 +237,13 @@
 
     <!-- Version Tag -->
     <div class="version-strip w-full bg-slate-950 border-t border-slate-900 py-0.5 text-center shrink-0">
-        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.17</span>
+        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.18</span>
         <span id="save-status" class="font-pixel text-[7px] text-slate-600 tracking-widest ml-2"></span>
     </div>
 
 <script>
 // Bump this each time you make a new build so you can see which one is loaded
-const GAME_VERSION = '0.17';
+const GAME_VERSION = '0.18';
 (function () {
     const el = document.getElementById('game-version');
     if (el) el.textContent = 'v' + GAME_VERSION;
@@ -3958,17 +3958,21 @@ const SAVE_BACKUP_KEY = 'chrono_tamer_save_backup';
 const SAVE_BROKEN_KEY = 'chrono_tamer_save_unreadable';
 let lastLoadError = null;
 
-function loadGame() {
+function loadGame(rawOverride = null) {
     lastLoadError = null;
-    let raw = null;
-    try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return null; }
+    let raw = rawOverride;
+    if (raw === null) {
+        try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return null; }
+    }
     if (!raw) return null;
 
     const fail = reason => {
         lastLoadError = reason;
         console.error('Save could not be loaded:', reason);
         // Keep the unreadable save so a new game can't overwrite it
-        try { localStorage.setItem(SAVE_BROKEN_KEY, raw); } catch (e) {}
+        if (rawOverride === null) {
+            try { localStorage.setItem(SAVE_BROKEN_KEY, raw); } catch (e) {}
+        }
         return null;
     };
 
@@ -4018,31 +4022,64 @@ setInterval(() => { if (!document.hidden && state.mode !== 'starter') state.stat
 document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); saveStats(); } });
 window.addEventListener('pagehide', () => { saveGame(); saveStats(); });
 
+// If a save exists but can't be read, don't silently drop to the starter screen
+function showSaveProblemOverlay(reason) {
+    state.mode = 'starter';
+    savingDisabled = true; // nothing gets overwritten until the player decides
+    const modal = document.getElementById('overlay-modal');
+    modal.classList.remove('hidden');
+    modal.innerHTML = `
+        <div class="flex flex-col items-center justify-center h-full text-center gap-3 py-4">
+            <div class="font-pixel text-xs text-rose-400">⚠ SAVE PROBLEM</div>
+            <p class="text-[11px] text-slate-200 max-w-sm">
+                A saved game was found, but it couldn't be loaded (${reason}).<br>
+                It has been kept safely and has <b>not</b> been deleted.
+            </p>
+            <div class="flex flex-col gap-2 w-full max-w-xs">
+                <button onclick="location.reload()" class="w-full py-2.5 rounded-xl bg-sky-700 hover:bg-sky-600 font-pixel text-[10px] text-white">↻ TRY AGAIN</button>
+                <button onclick="savingDisabled = false; showStarterOverlay();" class="w-full py-2.5 rounded-xl bg-rose-800 hover:bg-rose-700 font-pixel text-[10px] text-white">START A NEW GAME</button>
+            </div>
+            <p class="text-[9px] text-slate-500 max-w-xs">The unreadable save is stored under "chrono_tamer_save_unreadable" in this browser, so it can still be recovered.</p>
+        </div>
+    `;
+}
+
 // Boot the Game
 window.onload = function () {
     loadStats();
-    const loaded = loadGame();
+    let loaded = loadGame();
+    let notice = null;
+
+    // Main save is broken: try the rolling backup before giving up
+    if (!loaded && lastLoadError) {
+        const mainError = lastLoadError;
+        let backupRaw = null;
+        try { backupRaw = localStorage.getItem(SAVE_BACKUP_KEY); } catch (e) {}
+        if (backupRaw) {
+            loaded = loadGame(backupRaw);
+            if (loaded) notice = 'Your latest save was unreadable, so the previous backup was loaded.';
+        }
+        lastLoadError = loaded ? null : mainError;
+    }
+
     if (loaded) {
         state.mode = 'overworld';
         updateHUD();
         requestAnimationFrame(gameLoop);
-        showDialogue([`💾 Welcome back! Save loaded (saved on v${loaded.version || '?'}).`]);
+        showDialogue([notice || `💾 Welcome back! Save loaded (saved on v${loaded.version || '?'}).`]);
         const el = document.getElementById('save-status');
         if (el && loaded.savedAt) {
             const t = new Date(loaded.savedAt);
             el.textContent = `💾 ${t.getHours().toString().padStart(2, '0')}:${t.getMinutes().toString().padStart(2, '0')}`;
         }
+    } else if (lastLoadError) {
+        updateHUD();
+        showSaveProblemOverlay(lastLoadError);
+        requestAnimationFrame(gameLoop);
     } else {
         updateHUD();
         showStarterOverlay();
         requestAnimationFrame(gameLoop);
-        if (lastLoadError) {
-            savingDisabled = true; // don't overwrite anything until the player decides
-            setTimeout(() => {
-                alert('Your saved game could not be loaded (' + lastLoadError + ').\n\nIt has been kept safely. Close this page and tell me what happened, or start a new game from the menu — nothing will be overwritten until you pick a starter.');
-                savingDisabled = false;
-            }, 300);
-        }
     }
 };
 </script>
