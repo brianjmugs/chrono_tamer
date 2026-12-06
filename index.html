@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Chrono Tamer: Shifting Gym</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
@@ -19,6 +19,12 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
+            -webkit-touch-callout: none;
+        }
+        body {
+            padding-left: env(safe-area-inset-left, 0px);
+            padding-right: env(safe-area-inset-right, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
         }
         .font-pixel { font-family: 'Press Start 2P', monospace; }
 
@@ -30,7 +36,10 @@
             max-height: 100%;
             object-fit: contain;
             background: #0f172a;
+            -webkit-touch-callout: none;
         }
+        button { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+        .dpad-grid { width: 9rem; height: 9rem; }
 
         /* Side-Flanked Handheld Mobile Layout */
         .play-deck {
@@ -79,6 +88,19 @@
             }
         }
 
+        /* Phones held sideways: shrink chrome so everything fits the short screen */
+        @media (orientation: landscape) and (max-height: 520px) {
+            .app-header { padding: 2px 8px !important; }
+            .party-bar { padding-top: 0 !important; padding-bottom: 0 !important; }
+            .version-strip { padding: 0 !important; line-height: 1.1; }
+            .ctrl-left, .ctrl-right { width: clamp(96px, 19vw, 150px) !important; padding: 4px !important; }
+            .dpad-grid { width: min(34vh, 9rem) !important; height: min(34vh, 9rem) !important; }
+            .act-a { width: min(15vh, 4rem) !important; height: min(15vh, 4rem) !important; }
+            .act-b { width: min(13vh, 3.5rem) !important; height: min(13vh, 3.5rem) !important; }
+            .ctrl-right { gap: 8px !important; }
+            #overlay-modal { padding: 6px !important; }
+        }
+
         @media (orientation: portrait) and (max-width: 767px) {
             .ctrl-left, .ctrl-right {
                 display: none;
@@ -110,7 +132,7 @@
 <body>
 
     <!-- Top Compact Status Bar -->
-    <header class="w-full bg-slate-950/95 border-b border-slate-800 px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5 shrink-0 z-10">
+    <header class="app-header w-full bg-slate-950/95 border-b border-slate-800 px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5 shrink-0 z-10">
         <div class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
             <span class="font-pixel text-[9px] sm:text-xs text-indigo-200 tracking-wider">CHRONO TAMER</span>
@@ -140,7 +162,7 @@
     <div class="play-deck">
         <!-- Left Large D-Pad Wing (Landscape / Desktop) -->
         <aside class="ctrl-left shrink-0">
-            <div class="grid grid-cols-3 gap-1.5 w-36 h-36">
+            <div class="dpad-grid grid grid-cols-3 gap-1.5">
                 <div></div>
                 <button data-dir="up" class="dpad-btn rounded-t-2xl flex items-center justify-center text-slate-100 font-bold text-xl">▲</button>
                 <div></div>
@@ -166,11 +188,11 @@
         <!-- Right Large Action Buttons Wing (Landscape / Desktop) -->
         <aside class="ctrl-right shrink-0 flex-col gap-4">
             <div class="flex flex-col items-center">
-                <button data-act="a" class="action-btn w-16 h-16 rounded-full bg-rose-600 border-2 border-rose-950 font-pixel text-base text-white flex items-center justify-center">A</button>
+                <button data-act="a" class="act-a action-btn w-16 h-16 rounded-full bg-rose-600 border-2 border-rose-950 font-pixel text-base text-white flex items-center justify-center">A</button>
                 <span class="text-[10px] font-bold text-slate-300 mt-1">ACT (HOLD)</span>
             </div>
             <div class="flex flex-col items-center">
-                <button data-act="b" class="action-btn w-14 h-14 rounded-full bg-rose-800 border-2 border-rose-950 font-pixel text-sm text-white flex items-center justify-center">B</button>
+                <button data-act="b" class="act-b action-btn w-14 h-14 rounded-full bg-rose-800 border-2 border-rose-950 font-pixel text-sm text-white flex items-center justify-center">B</button>
                 <span class="text-[10px] font-bold text-slate-400 mt-1">BACK</span>
             </div>
         </aside>
@@ -203,7 +225,7 @@
     </div>
 
     <!-- Mini Party Bar -->
-    <div class="w-full bg-slate-900/95 border-t border-slate-800 px-2.5 py-1 flex items-center justify-between gap-2 shrink-0">
+    <div class="party-bar w-full bg-slate-900/95 border-t border-slate-800 px-2.5 py-1 flex items-center justify-between gap-2 shrink-0">
         <div id="hud-party" class="flex items-center gap-1.5 overflow-x-auto py-0.5">
             <!-- Mini party pills rendered here -->
         </div>
@@ -213,14 +235,14 @@
     </div>
 
     <!-- Version Tag -->
-    <div class="w-full bg-slate-950 border-t border-slate-900 py-0.5 text-center shrink-0">
-        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.10</span>
+    <div class="version-strip w-full bg-slate-950 border-t border-slate-900 py-0.5 text-center shrink-0">
+        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.12</span>
         <span id="save-status" class="font-pixel text-[7px] text-slate-600 tracking-widest ml-2"></span>
     </div>
 
 <script>
 // Bump this each time you make a new build so you can see which one is loaded
-const GAME_VERSION = '0.10';
+const GAME_VERSION = '0.12';
 (function () {
     const el = document.getElementById('game-version');
     if (el) el.textContent = 'v' + GAME_VERSION;
@@ -3721,20 +3743,47 @@ document.querySelectorAll('[data-dir]').forEach(btn => {
     btn.addEventListener('pointerup', up);
     btn.addEventListener('pointerleave', up);
     btn.addEventListener('pointercancel', up);
+    btn.addEventListener('contextmenu', e => e.preventDefault());
 });
 
 document.querySelectorAll('[data-act]').forEach(btn => {
     const act = btn.getAttribute('data-act');
+    let holdDelay = null;
+    let holdRepeat = null;
+
+    // Holding A rapid-fires through dialogue and battles (messages, menus and moves).
+    // Not on the overworld or overlays, and not on the squad-swap screen.
+    const canRepeat = () => act === 'a' && (state.mode === 'dialogue'
+        || (state.mode === 'battle' && state.battle && state.battle.phase !== 'squad'));
+
+    const stopHold = () => {
+        clearTimeout(holdDelay);
+        clearInterval(holdRepeat);
+        holdDelay = null;
+        holdRepeat = null;
+    };
+
     const press = e => {
         e.preventDefault();
         btn.classList.add('pressed');
+        try { btn.setPointerCapture(e.pointerId); } catch (err) {}
         handleInput(act);
+        stopHold();
+        holdDelay = setTimeout(() => {
+            holdRepeat = setInterval(() => {
+                if (canRepeat()) handleInput(act);
+            }, 130);
+        }, 350);
     };
-    const release = () => btn.classList.remove('pressed');
+    const release = () => {
+        btn.classList.remove('pressed');
+        stopHold();
+    };
     btn.addEventListener('pointerdown', press);
     btn.addEventListener('pointerup', release);
-    btn.addEventListener('pointerleave', release);
     btn.addEventListener('pointercancel', release);
+    btn.addEventListener('lostpointercapture', release);
+    btn.addEventListener('contextmenu', e => e.preventDefault()); // stop the long-press menu on mobile
 });
 
 canvas.addEventListener('pointerdown', e => {
