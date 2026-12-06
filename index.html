@@ -236,13 +236,13 @@
 
     <!-- Version Tag -->
     <div class="version-strip w-full bg-slate-950 border-t border-slate-900 py-0.5 text-center shrink-0">
-        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.12</span>
+        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.15</span>
         <span id="save-status" class="font-pixel text-[7px] text-slate-600 tracking-widest ml-2"></span>
     </div>
 
 <script>
 // Bump this each time you make a new build so you can see which one is loaded
-const GAME_VERSION = '0.12';
+const GAME_VERSION = '0.15';
 (function () {
     const el = document.getElementById('game-version');
     if (el) el.textContent = 'v' + GAME_VERSION;
@@ -1376,13 +1376,21 @@ window.openMenuOverlay = function(feedback = '') {
     modal.classList.remove('hidden');
 
     let savedAt = null;
+    let saveSummary = '';
+    let hasBackup = false;
     try {
         const raw = localStorage.getItem(SAVE_KEY);
-        if (raw) savedAt = JSON.parse(raw).savedAt || null;
+        if (raw) {
+            const sd = JSON.parse(raw);
+            savedAt = sd.savedAt || null;
+            const sp = sd.party && sd.party[0];
+            if (sp) saveSummary = ` • Loop ${sd.loop} • Lv.${sp.level} Stage ${sp.loopStage || 1}`;
+        }
+        hasBackup = Boolean(localStorage.getItem(SAVE_BACKUP_KEY));
     } catch (e) {}
-    const savedLabel = savedAt
+    const savedLabel = (savedAt
         ? new Date(savedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-        : 'no save yet';
+        : 'no save yet') + saveSummary;
 
     const lead = state.party[0];
     const st = state.stats;
@@ -1403,6 +1411,7 @@ window.openMenuOverlay = function(feedback = '') {
                 <button onclick="closeOverlay()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-pixel text-[10px] text-white tracking-wider">▶ RESUME</button>
                 <button onclick="menuSaveGame()" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 font-pixel text-[10px] text-white tracking-wider">💾 SAVE GAME</button>
                 <button onclick="menuLoadGame()" ${savedAt ? '' : 'disabled'} class="w-full py-2.5 rounded-xl bg-sky-700 hover:bg-sky-600 disabled:opacity-40 disabled:hover:bg-sky-700 font-pixel text-[10px] text-white tracking-wider">📂 LOAD GAME</button>
+                ${hasBackup ? '<button onclick="menuRestoreBackup()" class="w-full py-2 rounded-xl bg-amber-700 hover:bg-amber-600 font-pixel text-[9px] text-white tracking-wider">♻ RESTORE BACKUP</button>' : ''}
                 <button onclick="resetSave()" class="w-full py-2.5 rounded-xl bg-rose-800 hover:bg-rose-700 font-pixel text-[10px] text-white tracking-wider">🗑 NEW GAME</button>
                 <div class="text-[9px] text-slate-400 text-center">Last save: <span class="text-slate-200 font-bold">${savedLabel}</span></div>
                 <div class="text-[9px] text-emerald-300 text-center min-h-[12px]">${feedback}</div>
@@ -1435,6 +1444,16 @@ window.openMenuOverlay = function(feedback = '') {
 window.menuSaveGame = function () {
     const ok = saveGame(true);
     window.openMenuOverlay(ok ? '✓ Game saved!' : '⚠ Could not save (storage blocked?)');
+};
+
+window.menuRestoreBackup = function () {
+    if (!confirm('Restore the older backup save? Your current save will be replaced.')) return;
+    try {
+        const backup = localStorage.getItem(SAVE_BACKUP_KEY);
+        if (backup) localStorage.setItem(SAVE_KEY, backup);
+    } catch (e) {}
+    savingDisabled = true;
+    location.reload();
 };
 
 window.menuLoadGame = function () {
@@ -1709,7 +1728,7 @@ window.closeOverlay = function() {
 };
 
 // ============================================================================
-// 4B. THE INFINITY TOWER & 10-RELIC ROGUELITE DRAFT SYSTEM
+// 4B. THE INFINITY TOWER & ROGUELITE DRAFT SYSTEM
 // ============================================================================
 const TOWER_RELICS = [
     { id: 'vampiric',   name: 'Vampiric Fangs',    icon: '🧛', rarity: 'Rare',   desc: 'Heal +12% of attack damage dealt per stack.' },
@@ -1720,8 +1739,7 @@ const TOWER_RELICS = [
     { id: 'siphon',     name: 'Chrono Siphon',     icon: '⏳', rarity: 'Rare',   desc: '+20% heal/drain potency & 25% free charge chance per stack.' },
     { id: 'berserker',  name: 'Berserker Axe',     icon: '🪓', rarity: 'Common', desc: '+12% Attack power per stack.' },
     { id: 'ironhide',   name: 'Ironhide Pelt',     icon: '🐻', rarity: 'Common', desc: '+12% Defense & +8% Max HP per stack.' },
-    { id: 'swiftwind',  name: 'Swiftwind Boots',   icon: '👟', rarity: 'Common', desc: '+15% Speed & +12% crit chance (1.5x dmg) per stack.' },
-    { id: 'harvest',    name: 'Soul Harvest',      icon: '👻', rarity: 'Mythic', desc: '+1 bonus Chrono Shard per floor & heal 10% Max HP on KO per stack.' }
+    { id: 'swiftwind',  name: 'Swiftwind Boots',   icon: '👟', rarity: 'Common', desc: '+15% Speed & +12% crit chance (1.5x dmg) per stack.' }
 ];
 
 function getTowerRelicStacks(id) {
@@ -2873,16 +2891,6 @@ function checkBattleOutcome() {
 
         awardXpAndCheckLevel(pMon, xpGain);
 
-        // Soul Harvest Relic: Heal 10% Max HP per stack on enemy KO in Tower
-        if (b.isTower && pMon.hp > 0) {
-            const harvestStacks = getTowerRelicStacks('harvest');
-            if (harvestStacks > 0 && pMon.hp < pMon.maxHp) {
-                const healAmt = Math.max(4, Math.floor(pMon.maxHp * 0.10 * harvestStacks));
-                pMon.hp = Math.min(pMon.maxHp, pMon.hp + healAmt);
-                msgs.push(`👻 Soul Harvest restored +${healAmt} HP to ${pMon.name}!`);
-            }
-        }
-
         const benchRecipients = state.party.filter((m, idx) => idx !== b.playerIdx && m.hp > 0);
         if (benchRecipients.length > 0) {
             msgs.push(`Squad XP Share: Teammates gained +${sharedXp} XP!`);
@@ -2901,8 +2909,7 @@ function checkBattleOutcome() {
             queueBattleMsg(msgs);
         } else if (b.isTower) {
             const fl = b.towerFloor;
-            const harvestBonus = getTowerRelicStacks('harvest');
-            const shardReward = 0.2 + (b.isSovereignFloor ? 5 : 0) + harvestBonus;
+            const shardReward = 0.2 + (b.isSovereignFloor ? 1 : 0);
             state.tower.shardsEarned = Math.round((state.tower.shardsEarned + shardReward) * 10) / 10;
             if (fl > state.tower.bestFloor) state.tower.bestFloor = fl;
             state.stats.towerFloorsCleared += 1;
@@ -3831,6 +3838,7 @@ canvas.addEventListener('pointerdown', e => {
 const SAVE_KEY = 'chrono_tamer_save';
 const SAVE_SCHEMA = 1;
 let savingDisabled = false;
+let lastBackupAt = 0;
 
 const STATS_KEY = 'chrono_tamer_stats';
 
@@ -3852,7 +3860,7 @@ function loadStats() {
 function canSaveNow() {
     // Only save on the overworld, outside battles and tower runs, so a reload never lands mid-fight
     return !savingDisabled
-        && state.mode === 'overworld'
+        && (state.mode === 'overworld' || state.mode === 'dialogue')
         && !state.battle
         && !state.tower.active
         && state.party.length > 0;
@@ -3880,6 +3888,12 @@ function saveGame(force = false) {
     if (!force && !canSaveNow()) return false;
     try {
         const data = buildSaveData();
+        // Rolling backup: keep the previous save at most every 2 minutes, so a bad write is recoverable
+        const prev = localStorage.getItem(SAVE_KEY);
+        if (prev && Date.now() - lastBackupAt > 120000) {
+            localStorage.setItem(SAVE_BACKUP_KEY, prev);
+            lastBackupAt = Date.now();
+        }
         localStorage.setItem(SAVE_KEY, JSON.stringify(data));
         const el = document.getElementById('save-status');
         if (el) {
@@ -3892,27 +3906,57 @@ function saveGame(force = false) {
     }
 }
 
-function isValidCreature(m) {
-    return m && typeof m === 'object' && SPECIES[m.speciesId]
-        && Number.isFinite(m.level) && Number.isFinite(m.hp) && Number.isFinite(m.maxHp)
-        && Array.isArray(m.moves);
+// Rebuild a creature from saved data, repairing any broken numbers instead of throwing the save away
+function sanitizeCreature(m) {
+    if (!m || typeof m !== 'object' || !SPECIES[m.speciesId]) return null;
+    const level = Number.isFinite(m.level) && m.level >= 1 ? Math.floor(m.level) : 5;
+    const legacy = Number.isFinite(m.legacyMult) && m.legacyMult > 0 ? m.legacyMult : 1;
+    const stage = Number.isFinite(m.loopStage) ? m.loopStage : 1;
+    const moves = Array.isArray(m.moves) && m.moves.length > 0 && m.moves.every(k => MOVES[k]) ? m.moves : null;
+    const fresh = createCreature(m.speciesId, level, legacy, moves, Boolean(m.isEcho), stage);
+    ['xp', 'nextXp', 'maxHp', 'atk', 'def', 'spd', 'lastMoveIdx'].forEach(k => {
+        if (Number.isFinite(m[k])) fresh[k] = m[k];
+    });
+    if (typeof m.uid === 'string') fresh.uid = m.uid;
+    fresh.hp = Number.isFinite(m.hp) ? Math.max(0, Math.min(m.hp, fresh.maxHp)) : fresh.maxHp;
+    if (fresh.hp <= 0) fresh.hp = fresh.maxHp; // never load a fainted partner
+    return fresh;
 }
 
+const SAVE_BACKUP_KEY = 'chrono_tamer_save_backup';
+const SAVE_BROKEN_KEY = 'chrono_tamer_save_unreadable';
+let lastLoadError = null;
+
 function loadGame() {
+    lastLoadError = null;
     let raw = null;
     try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return null; }
     if (!raw) return null;
+
+    const fail = reason => {
+        lastLoadError = reason;
+        console.error('Save could not be loaded:', reason);
+        // Keep the unreadable save so a new game can't overwrite it
+        try { localStorage.setItem(SAVE_BROKEN_KEY, raw); } catch (e) {}
+        return null;
+    };
+
+    let d;
+    try { d = JSON.parse(raw); } catch (e) { return fail('save data is corrupted'); }
+    if (!d || !Array.isArray(d.party) || d.party.length === 0) return fail('no partner in the save');
+
+    const prevUpgrades = state.upgrades;
     try {
-        const d = JSON.parse(raw);
-        if (!d || !Array.isArray(d.party) || d.party.length === 0 || !d.party.every(isValidCreature)) return null;
-        if (d.echoBoss && !isValidCreature(d.echoBoss)) d.echoBoss = null;
+        state.upgrades = { ...state.upgrades, ...(d.upgrades || {}) }; // needed by createCreature
+        const party = d.party.map(sanitizeCreature);
+        if (party.some(m => !m)) { state.upgrades = prevUpgrades; return fail('a creature in the save is invalid'); }
+        const echo = d.echoBoss ? sanitizeCreature(d.echoBoss) : null;
 
         state.loop = Number.isFinite(d.loop) ? d.loop : 1;
         if (d.currentGymType && TYPES[d.currentGymType]) state.currentGymType = d.currentGymType;
         state.shards = Number.isFinite(d.shards) ? d.shards : 0;
-        state.upgrades = { ...state.upgrades, ...(d.upgrades || {}) };
-        state.party = d.party;
-        state.echoBoss = d.echoBoss || null;
+        state.party = party;
+        state.echoBoss = echo;
         state.tower.bestFloor = Number.isFinite(d.bestFloor) ? d.bestFloor : 0;
         for (let g = 1; g <= 10; g++) state[`gym${g}Defeated`] = Boolean(d[`gym${g}Defeated`]);
 
@@ -3925,7 +3969,8 @@ function loadGame() {
         }
         return d;
     } catch (e) {
-        return null;
+        state.upgrades = prevUpgrades;
+        return fail(String(e && e.message || e));
     }
 }
 
@@ -3960,6 +4005,13 @@ window.onload = function () {
         updateHUD();
         showStarterOverlay();
         requestAnimationFrame(gameLoop);
+        if (lastLoadError) {
+            savingDisabled = true; // don't overwrite anything until the player decides
+            setTimeout(() => {
+                alert('Your saved game could not be loaded (' + lastLoadError + ').\n\nIt has been kept safely. Close this page and tell me what happened, or start a new game from the menu — nothing will be overwritten until you pick a starter.');
+                savingDisabled = false;
+            }, 300);
+        }
     }
 };
 </script>
