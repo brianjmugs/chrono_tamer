@@ -214,12 +214,14 @@
 
     <!-- Version Tag -->
     <div class="w-full bg-slate-950 border-t border-slate-900 py-0.5 text-center shrink-0">
-        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.05</span>
+        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.06</span>
+        <span id="save-status" class="font-pixel text-[7px] text-slate-600 tracking-widest ml-2"></span>
+        <button onclick="resetSave()" class="font-pixel text-[7px] text-rose-400/70 hover:text-rose-300 tracking-widest ml-3 underline">NEW GAME</button>
     </div>
 
 <script>
 // Bump this each time you make a new build so you can see which one is loaded
-const GAME_VERSION = '0.05';
+const GAME_VERSION = '0.06';
 (function () {
     const el = document.getElementById('game-version');
     if (el) el.textContent = 'v' + GAME_VERSION;
@@ -3674,11 +3676,123 @@ canvas.addEventListener('pointerdown', e => {
     }
 });
 
+// ============================================================================
+// SAVE SYSTEM (localStorage)
+// ============================================================================
+const SAVE_KEY = 'chrono_tamer_save';
+const SAVE_SCHEMA = 1;
+let savingDisabled = false;
+
+function canSaveNow() {
+    // Only save on the overworld, outside battles and tower runs, so a reload never lands mid-fight
+    return !savingDisabled
+        && state.mode === 'overworld'
+        && !state.battle
+        && !state.tower.active
+        && state.party.length > 0;
+}
+
+function buildSaveData() {
+    const data = {
+        schema: SAVE_SCHEMA,
+        version: GAME_VERSION,
+        savedAt: Date.now(),
+        loop: state.loop,
+        currentGymType: state.currentGymType,
+        shards: state.shards,
+        upgrades: { ...state.upgrades },
+        party: state.party,
+        echoBoss: state.echoBoss,
+        bestFloor: state.tower.bestFloor,
+        player: { x: state.player.x, y: state.player.y, dir: state.player.dir }
+    };
+    for (let g = 1; g <= 10; g++) data[`gym${g}Defeated`] = Boolean(state[`gym${g}Defeated`]);
+    return data;
+}
+
+function saveGame(force = false) {
+    if (!force && !canSaveNow()) return false;
+    try {
+        const data = buildSaveData();
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        const el = document.getElementById('save-status');
+        if (el) {
+            const t = new Date(data.savedAt);
+            el.textContent = `💾 ${t.getHours().toString().padStart(2, '0')}:${t.getMinutes().toString().padStart(2, '0')}`;
+        }
+        return true;
+    } catch (e) {
+        return false; // storage full or blocked: fail quietly
+    }
+}
+
+function isValidCreature(m) {
+    return m && typeof m === 'object' && SPECIES[m.speciesId]
+        && Number.isFinite(m.level) && Number.isFinite(m.hp) && Number.isFinite(m.maxHp)
+        && Array.isArray(m.moves);
+}
+
+function loadGame() {
+    let raw = null;
+    try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return null; }
+    if (!raw) return null;
+    try {
+        const d = JSON.parse(raw);
+        if (!d || !Array.isArray(d.party) || d.party.length === 0 || !d.party.every(isValidCreature)) return null;
+        if (d.echoBoss && !isValidCreature(d.echoBoss)) d.echoBoss = null;
+
+        state.loop = Number.isFinite(d.loop) ? d.loop : 1;
+        if (d.currentGymType && TYPES[d.currentGymType]) state.currentGymType = d.currentGymType;
+        state.shards = Number.isFinite(d.shards) ? d.shards : 0;
+        state.upgrades = { ...state.upgrades, ...(d.upgrades || {}) };
+        state.party = d.party;
+        state.echoBoss = d.echoBoss || null;
+        state.tower.bestFloor = Number.isFinite(d.bestFloor) ? d.bestFloor : 0;
+        for (let g = 1; g <= 10; g++) state[`gym${g}Defeated`] = Boolean(d[`gym${g}Defeated`]);
+
+        if (d.player && Number.isFinite(d.player.x) && Number.isFinite(d.player.y)) {
+            const { x, y } = d.player;
+            state.player = {
+                x, y, renderX: x, renderY: y, fromX: x, fromY: y,
+                moving: false, moveProgress: 0, dir: d.player.dir || 'up', step: 0
+            };
+        }
+        return d;
+    } catch (e) {
+        return null;
+    }
+}
+
+window.resetSave = function () {
+    if (!confirm('Start a new game? This deletes your saved progress.')) return;
+    savingDisabled = true;
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    location.reload();
+};
+
+// Autosave: every few seconds, when the tab is hidden, and when the page closes
+setInterval(() => saveGame(), 3000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+window.addEventListener('pagehide', () => saveGame());
+
 // Boot the Game
 window.onload = function () {
-    updateHUD();
-    showStarterOverlay();
-    requestAnimationFrame(gameLoop);
+    const loaded = loadGame();
+    if (loaded) {
+        state.mode = 'overworld';
+        updateHUD();
+        requestAnimationFrame(gameLoop);
+        showDialogue([`💾 Welcome back! Save loaded (saved on v${loaded.version || '?'}).`]);
+        const el = document.getElementById('save-status');
+        if (el && loaded.savedAt) {
+            const t = new Date(loaded.savedAt);
+            el.textContent = `💾 ${t.getHours().toString().padStart(2, '0')}:${t.getMinutes().toString().padStart(2, '0')}`;
+        }
+    } else {
+        updateHUD();
+        showStarterOverlay();
+        requestAnimationFrame(gameLoop);
+    }
 };
 </script>
 </body>
