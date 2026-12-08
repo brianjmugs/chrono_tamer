@@ -237,13 +237,13 @@
 
     <!-- Version Tag -->
     <div class="version-strip w-full bg-slate-950 border-t border-slate-900 py-0.5 text-center shrink-0">
-        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.19</span>
+        <span id="game-version" class="font-pixel text-[7px] text-slate-500 tracking-widest">v0.20</span>
         <span id="save-status" class="font-pixel text-[7px] text-slate-600 tracking-widest ml-2"></span>
     </div>
 
 <script>
 // Bump this each time you make a new build so you can see which one is loaded
-const GAME_VERSION = '0.19';
+const GAME_VERSION = '0.20';
 (function () {
     const el = document.getElementById('game-version');
     if (el) el.textContent = 'v' + GAME_VERSION;
@@ -1170,7 +1170,7 @@ const SIGNS = {
 };
 
 const state = {
-    mode: 'starter', // 'starter' | 'overworld' | 'dialogue' | 'battle' | 'overlay'
+    mode: 'title', // 'title' | 'starter' | 'overworld' | 'dialogue' | 'battle' | 'overlay'
     loop: 1,
     currentGymType: GYM_ROTATION[Math.floor(Math.random() * GYM_ROTATION.length)],
     shards: 0,
@@ -1299,6 +1299,7 @@ function showStarterOverlay() {
     const curSprite = getCreatureCanvas('verdant', false, curStage).toDataURL();
     const nextSprite = getCreatureCanvas('verdant', false, nextStage).toDataURL();
 
+    window.overlayOpenedAt = performance.now();
     modal.innerHTML = `
         <div class="text-center">
             <div class="font-pixel text-[9px] sm:text-[10px] text-amber-400 mb-1">LOOP #1 • DEDICATED PARTNER</div>
@@ -1335,7 +1336,7 @@ function showStarterOverlay() {
                 <span class="text-slate-300">HP ${sp.hp} • ATK ${sp.atk} • DEF ${sp.def}</span>
             </div>
 
-            <button onclick="selectStarter('verdant')" class="mt-3 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 border-2 border-emerald-300 font-pixel text-[10px] sm:text-xs text-white shadow-lg transition">
+            <button data-primary data-nav="1" onclick="selectStarter('verdant')" class="mt-3 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 border-2 border-emerald-300 font-pixel text-[10px] sm:text-xs text-white shadow-lg transition">
                 ▶ START JOURNEY WITH ${sp.stageNames[0].toUpperCase()}
             </button>
         </div>
@@ -1368,31 +1369,7 @@ function fmtPlayTime(sec) {
     return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
-window.openMenuOverlay = function(feedback = '') {
-    if (state.mode !== 'overworld' && state.mode !== 'overlay') return;
-    if (state.tower.active) return;
-    Sound.blip();
-    state.mode = 'overlay';
-    const modal = document.getElementById('overlay-modal');
-    modal.classList.remove('hidden');
-
-    let savedAt = null;
-    let saveSummary = '';
-    let hasBackup = false;
-    try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        if (raw) {
-            const sd = JSON.parse(raw);
-            savedAt = sd.savedAt || null;
-            const sp = sd.party && sd.party[0];
-            if (sp) saveSummary = ` • Loop ${sd.loop} • Lv.${sp.level} Stage ${sp.loopStage || 1}`;
-        }
-        hasBackup = Boolean(localStorage.getItem(SAVE_BACKUP_KEY));
-    } catch (e) {}
-    const savedLabel = (savedAt
-        ? new Date(savedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-        : 'no save yet') + saveSummary;
-
+function statsPanelHtml(showPartner) {
     const lead = state.party[0];
     const st = state.stats;
     const row = (label, value) => `
@@ -1400,51 +1377,99 @@ window.openMenuOverlay = function(feedback = '') {
             <span class="text-slate-400">${label}</span>
             <span class="font-bold text-white">${value}</span>
         </div>`;
+    return `
+        <div class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-[10px]">
+            <div class="font-pixel text-[9px] text-purple-300 mb-1.5">GLOBAL STATS</div>
+            ${showPartner && lead ? `
+                <div class="mb-1.5 px-2 py-1 rounded bg-slate-950 border border-slate-800 text-slate-300">
+                    <span class="text-white font-bold">${lead.name}</span> • Lv.${lead.level} • Stage ${lead.loopStage || 1}/10
+                    ${Math.round((lead.legacyMult - 1) * 100) > 0 ? ` • <span class="text-amber-400 font-bold">+${Math.round((lead.legacyMult - 1) * 100)}%</span>` : ''}
+                </div>` : ''}
+            ${row('Play time', fmtPlayTime(st.playSeconds))}
+            ${showPartner ? row('Current loop', state.loop) : ''}
+            ${row('Loops completed', st.rebirths)}
+            ${row('Gyms beaten', st.gymsBeaten)}
+            ${row('Wild wins', st.wildWins)}
+            ${row('Tower runs', st.towerRuns)}
+            ${row('Best tower floor', st.towerBestFloor)}
+            ${row('Floors cleared', st.towerFloorsCleared)}
+            ${row('Cash outs / runs / deaths', `${st.towerCashOuts} / ${st.towerRetreats} / ${st.towerDeaths}`)}
+            ${row('Shards banked', '💎 ' + fmtShards(st.shardsBanked))}
+            ${row('Shards lost', '💎 ' + fmtShards(st.shardsLost))}
+            <div class="text-[8px] text-slate-500 mt-1.5">Global stats are kept across new games.</div>
+        </div>`;
+}
+
+function describeSave() {
+    try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return null;
+        const d = JSON.parse(raw);
+        const p = d.party && d.party[0];
+        const when = d.savedAt
+            ? new Date(d.savedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+            : 'unknown time';
+        return { text: p ? `Loop ${d.loop} • ${p.name} Lv.${p.level} • Stage ${p.loopStage || 1}/10` : 'Save found', when };
+    } catch (e) {
+        return { text: 'Save found (could not be previewed)', when: '' };
+    }
+}
+
+window.openMenuOverlay = function(feedback = '') {
+    if (state.mode !== 'overworld' && state.mode !== 'overlay') return;
+    if (state.tower.active) return;
+    const redraw = state.mode === 'overlay';
+    const prevEl = redraw ? document.querySelector('#overlay-modal .nav-focus') : null;
+    const prevNav = prevEl ? prevEl.getAttribute('data-nav') : null;
+    if (!redraw) window.overlayOpenedAt = performance.now();
+    Sound.blip();
+    state.mode = 'overlay';
+    const modal = document.getElementById('overlay-modal');
+    modal.classList.remove('hidden');
+
+    const info = describeSave();
+    let hasBackup = false;
+    try { hasBackup = Boolean(localStorage.getItem(SAVE_BACKUP_KEY)); } catch (e) {}
+    const btn = 'w-full py-2.5 rounded-xl font-pixel text-[10px] text-white tracking-wider';
 
     modal.innerHTML = `
         <div class="flex items-center justify-between border-b border-slate-800 pb-2">
             <h2 class="font-pixel text-xs text-amber-400">MENU</h2>
-            <button onclick="closeOverlay()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 font-pixel text-[9px] text-white">CLOSE [X]</button>
+            <button data-nav="99" onclick="closeOverlay()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 font-pixel text-[9px] text-white">CLOSE [X]</button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-2">
             <div class="flex flex-col gap-2">
-                <button onclick="closeOverlay()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-pixel text-[10px] text-white tracking-wider">▶ RESUME</button>
-                <button onclick="menuSaveGame()" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 font-pixel text-[10px] text-white tracking-wider">💾 SAVE GAME</button>
-                <button onclick="menuLoadGame()" ${savedAt ? '' : 'disabled'} class="w-full py-2.5 rounded-xl bg-sky-700 hover:bg-sky-600 disabled:opacity-40 disabled:hover:bg-sky-700 font-pixel text-[10px] text-white tracking-wider">📂 LOAD GAME</button>
-                ${hasBackup ? '<button onclick="menuRestoreBackup()" class="w-full py-2 rounded-xl bg-amber-700 hover:bg-amber-600 font-pixel text-[9px] text-white tracking-wider">♻ RESTORE BACKUP</button>' : ''}
-                <button onclick="resetSave()" class="w-full py-2.5 rounded-xl bg-rose-800 hover:bg-rose-700 font-pixel text-[10px] text-white tracking-wider">🗑 NEW GAME</button>
-                <div class="text-[9px] text-slate-400 text-center">Last save: <span class="text-slate-200 font-bold">${savedLabel}</span></div>
+                <button data-nav="1" onclick="closeOverlay()" class="${btn} bg-indigo-600 hover:bg-indigo-500">▶ RESUME</button>
+                <button data-nav="2" onclick="menuSaveGame()" class="${btn} bg-emerald-700 hover:bg-emerald-600">💾 SAVE GAME</button>
+                <button data-nav="3" onclick="menuLoadGame()" ${info ? '' : 'disabled'} class="${btn} bg-sky-700 hover:bg-sky-600 disabled:opacity-40">📂 LOAD LAST SAVE</button>
+                ${hasBackup ? `<button data-nav="4" onclick="menuRestoreBackup()" class="${btn} bg-amber-700 hover:bg-amber-600">♻ RESTORE BACKUP</button>` : ''}
+                <button data-nav="5" onclick="menuMainMenu()" class="${btn} bg-slate-700 hover:bg-slate-600">🏠 MAIN MENU</button>
+                <div class="text-[9px] text-slate-400 text-center">Last save: <span class="text-slate-200 font-bold">${info ? `${info.when} • ${info.text}` : 'no save yet'}</span></div>
                 <div class="text-[9px] text-emerald-300 text-center min-h-[12px]">${feedback}</div>
             </div>
-
-            <div class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-[10px]">
-                <div class="font-pixel text-[9px] text-purple-300 mb-1.5">GLOBAL STATS</div>
-                ${lead ? `
-                    <div class="mb-1.5 px-2 py-1 rounded bg-slate-950 border border-slate-800 text-slate-300">
-                        <span class="text-white font-bold">${lead.name}</span> • Lv.${lead.level} • Stage ${lead.loopStage || 1}/10
-                        ${Math.round((lead.legacyMult - 1) * 100) > 0 ? ` • <span class="text-amber-400 font-bold">+${Math.round((lead.legacyMult - 1) * 100)}%</span>` : ''}
-                    </div>` : ''}
-                ${row('Play time', fmtPlayTime(st.playSeconds))}
-                ${row('Current loop', state.loop)}
-                ${row('Loops completed', st.rebirths)}
-                ${row('Gyms beaten', st.gymsBeaten)}
-                ${row('Wild wins', st.wildWins)}
-                ${row('Tower runs', st.towerRuns)}
-                ${row('Best tower floor', st.towerBestFloor)}
-                ${row('Floors cleared', st.towerFloorsCleared)}
-                ${row('Cash outs / runs / deaths', `${st.towerCashOuts} / ${st.towerRetreats} / ${st.towerDeaths}`)}
-                ${row('Shards banked', '💎 ' + fmtShards(st.shardsBanked))}
-                ${row('Shards lost', '💎 ' + fmtShards(st.shardsLost))}
-                <div class="text-[8px] text-slate-500 mt-1.5">Global stats are kept across new games.</div>
-            </div>
+            ${statsPanelHtml(true)}
         </div>
+        <div class="text-center text-[8px] text-slate-500">Arrows choose • A select • B close</div>
     `;
+    applyOverlayFocus(prevNav);
 };
 
 window.menuSaveGame = function () {
     const ok = saveGame(true);
     window.openMenuOverlay(ok ? '✓ Game saved!' : '⚠ Could not save (storage blocked?)');
+};
+
+// Reload the page and jump straight into the saved game
+function reloadAndContinue() {
+    savingDisabled = true; // the page is about to reload: don't let an unload-save overwrite what we're loading
+    try { sessionStorage.setItem('chrono_autocontinue', '1'); } catch (e) {}
+    location.reload();
+}
+
+window.menuLoadGame = function () {
+    if (!confirm('Load your last save? Any progress since then will be lost.')) return;
+    reloadAndContinue();
 };
 
 window.menuRestoreBackup = function () {
@@ -1453,13 +1478,13 @@ window.menuRestoreBackup = function () {
         const backup = localStorage.getItem(SAVE_BACKUP_KEY);
         if (backup) localStorage.setItem(SAVE_KEY, backup);
     } catch (e) {}
-    savingDisabled = true;
-    location.reload();
+    reloadAndContinue();
 };
 
-window.menuLoadGame = function () {
-    if (!confirm('Load your last save? Any progress since then will be lost.')) return;
-    savingDisabled = true; // stop the page-unload autosave from overwriting the save we're loading
+// Save, then go back to the title screen
+window.menuMainMenu = function () {
+    saveGame(true);
+    savingDisabled = true;
     location.reload();
 };
 
@@ -3646,8 +3671,8 @@ function applyOverlayFocus(prevNav) {
 function handleInput(action) {
     Sound.init();
 
-    if (state.mode === 'overlay') {
-        if (action === 'b' && state.party.length > 0 && !state.tower.active) window.closeOverlay();
+    if (state.mode === 'overlay' || state.mode === 'starter' || state.mode === 'title') {
+        if (action === 'b' && state.mode === 'overlay' && state.party.length > 0 && !state.tower.active) window.closeOverlay();
         if (action === 'left' || action === 'right' || action === 'up' || action === 'down') {
             moveOverlayFocus(action);
         }
@@ -4050,48 +4075,56 @@ function loadGame(rawOverride = null) {
     }
 }
 
-window.resetSave = function () {
-    if (!confirm('Start a new game? This deletes your saved progress.')) return;
-    savingDisabled = true;
-    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-    location.reload();
-};
-
 // Autosave: every few seconds, when the tab is hidden, and when the page closes
 setInterval(() => { saveGame(); saveStats(); }, 3000);
-setInterval(() => { if (!document.hidden && state.mode !== 'starter') state.stats.playSeconds += 1; }, 1000);
+setInterval(() => { if (!document.hidden && state.mode !== 'starter' && state.mode !== 'title') state.stats.playSeconds += 1; }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); saveStats(); } });
 window.addEventListener('pagehide', () => { saveGame(); saveStats(); });
 
-// If a save exists but can't be read, don't silently drop to the starter screen
-function showSaveProblemOverlay(reason) {
-    state.mode = 'starter';
-    savingDisabled = true; // nothing gets overwritten until the player decides
+// ============================================================================
+// TITLE SCREEN: Continue (loads your save) or New Game (pick a starter)
+// ============================================================================
+function showTitleScreen(errorText = null) {
+    state.mode = 'title';
+    window.overlayOpenedAt = performance.now();
     const modal = document.getElementById('overlay-modal');
     modal.classList.remove('hidden');
+    const info = describeSave();
+    const btn = 'w-full py-3 rounded-xl font-pixel text-[11px] text-white tracking-wider border-2';
+
     modal.innerHTML = `
-        <div class="flex flex-col items-center justify-center h-full text-center gap-3 py-4">
-            <div class="font-pixel text-xs text-rose-400">⚠ SAVE PROBLEM</div>
-            <p class="text-[11px] text-slate-200 max-w-sm">
-                A saved game was found, but it couldn't be loaded (${reason}).<br>
-                It has been kept safely and has <b>not</b> been deleted.
-            </p>
-            <div class="flex flex-col gap-2 w-full max-w-xs">
-                <button onclick="location.reload()" class="w-full py-2.5 rounded-xl bg-sky-700 hover:bg-sky-600 font-pixel text-[10px] text-white">↻ TRY AGAIN</button>
-                <button onclick="savingDisabled = false; showStarterOverlay();" class="w-full py-2.5 rounded-xl bg-rose-800 hover:bg-rose-700 font-pixel text-[10px] text-white">START A NEW GAME</button>
+        <div class="flex flex-col h-full justify-center">
+            <div class="text-center mb-3">
+                <div class="font-pixel text-sm sm:text-base text-amber-400 tracking-widest">CHRONO TAMER</div>
+                <div class="font-pixel text-[9px] text-indigo-300 mt-1">SHIFTING GYM</div>
             </div>
-            <p class="text-[9px] text-slate-500 max-w-xs">The unreadable save is stored under "chrono_tamer_save_unreadable" in this browser, so it can still be recovered.</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto w-full">
+                <div class="flex flex-col gap-2 justify-center">
+                    ${info ? `
+                        <button data-primary data-nav="1" onclick="continueGame()" class="${btn} bg-emerald-700 hover:bg-emerald-600 border-emerald-300">▶ CONTINUE</button>
+                        <div class="text-[10px] text-slate-300 text-center -mt-1">${info.text}<br><span class="text-slate-500">saved ${info.when}</span></div>
+                    ` : ''}
+                    <button ${info ? '' : 'data-primary'} data-nav="2" onclick="newGameFromTitle()" class="${btn} bg-indigo-700 hover:bg-indigo-600 border-indigo-300">✨ NEW GAME</button>
+                    ${errorText ? `
+                        <div class="text-[10px] text-rose-300 bg-rose-950/60 border border-rose-700/60 rounded-lg p-2 text-center">
+                            ⚠ Your save couldn't be loaded (${errorText}).<br>
+                            It has been kept safely and not deleted.
+                        </div>` : ''}
+                    <div class="text-[8px] text-slate-500 text-center">Arrows choose • A select</div>
+                </div>
+                ${statsPanelHtml(false)}
+            </div>
         </div>
     `;
+    applyOverlayFocus(null);
 }
 
-// Boot the Game
-window.onload = function () {
-    loadStats();
+window.continueGame = function () {
     let loaded = loadGame();
     let notice = null;
 
-    // Main save is broken: try the rolling backup before giving up
+    // Latest save is broken: try the rolling backup before giving up
     if (!loaded && lastLoadError) {
         const mainError = lastLoadError;
         let backupRaw = null;
@@ -4103,25 +4136,43 @@ window.onload = function () {
         lastLoadError = loaded ? null : mainError;
     }
 
-    if (loaded) {
-        state.mode = 'overworld';
-        updateHUD();
-        requestAnimationFrame(gameLoop);
-        showDialogue([notice || `💾 Welcome back! Save loaded (saved on v${loaded.version || '?'}).`]);
-        const el = document.getElementById('save-status');
-        if (el && loaded.savedAt) {
-            const t = new Date(loaded.savedAt);
-            el.textContent = `💾 ${t.getHours().toString().padStart(2, '0')}:${t.getMinutes().toString().padStart(2, '0')}`;
-        }
-    } else if (lastLoadError) {
-        updateHUD();
-        showSaveProblemOverlay(lastLoadError);
-        requestAnimationFrame(gameLoop);
-    } else {
-        updateHUD();
-        showStarterOverlay();
-        requestAnimationFrame(gameLoop);
+    if (!loaded) {
+        showTitleScreen(lastLoadError || 'no save found');
+        return;
     }
+
+    closeOverlay(); // hides the title screen and returns to the overworld
+    state.mode = 'overworld';
+    updateHUD();
+    const el = document.getElementById('save-status');
+    if (el && loaded.savedAt) {
+        const t = new Date(loaded.savedAt);
+        el.textContent = `💾 ${t.getHours().toString().padStart(2, '0')}:${t.getMinutes().toString().padStart(2, '0')}`;
+    }
+    showDialogue([notice || `💾 Welcome back! Save loaded (saved on v${loaded.version || '?'}).`]);
+};
+
+window.newGameFromTitle = function () {
+    try {
+        const existing = localStorage.getItem(SAVE_KEY);
+        if (existing) {
+            if (!confirm('Start a new game? Your current save will be replaced (the old one is kept as a backup).')) return;
+            localStorage.setItem(SAVE_BACKUP_KEY, existing); // never lose the old game by accident
+            lastBackupAt = Date.now();
+        }
+    } catch (e) {}
+    showStarterOverlay();
+};
+
+// Boot the Game
+window.onload = function () {
+    loadStats();
+    updateHUD();
+    requestAnimationFrame(gameLoop);
+    let auto = null;
+    try { auto = sessionStorage.getItem('chrono_autocontinue'); sessionStorage.removeItem('chrono_autocontinue'); } catch (e) {}
+    if (auto) window.continueGame();
+    else showTitleScreen();
 };
 </script>
 </body>
